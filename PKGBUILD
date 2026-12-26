@@ -16,20 +16,23 @@ license=('custom')
 depends=('gtk3' 'gtksourceview4' 'glib2' 'uchardet')
 replaces=('hel-edit')
 conflicts=('hel-edit')
-makedepends=('pkgconf' 'gettext')
+makedepends=('git' 'pkgconf' 'gettext')
 optdepends=('nema-desktop: saving protected files with administrator rights (nema-admin + polkit)')
 
+source=("$pkgname::git+https://github.com/helwan-apps/omar.git")
+sha256sums=('SKIP')
+
 build() {
-    cd "$startdir"
+    cd "$srcdir/$pkgname"
     make
 }
 
 check() {
-    cd "$startdir"
+    cd "$srcdir/$pkgname"
     make check
 }
 
 package() {
-    cd "$startdir"
+    cd "$srcdir/$pkgname"
     make DESTDIR="$pkgdir" PREFIX=/usr install
 }
