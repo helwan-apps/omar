@@ -14,11 +14,12 @@
 
 #include "core.h"
 #include "encoding.h"
+#include "features.h"
 #include <glib/gi18n.h>
 #include <locale.h>
 
 #define APP_ID  "org.helwan.Omar"
-#define VERSION "0.3.0"
+#define VERSION "0.0.1"
 
 
 typedef struct Doc {
@@ -2477,6 +2478,9 @@ static void build_side_panels(GtkWidget *vbox, GtkWidget *right)
     gtk_box_pack_start(GTK_BOX(vbox), A.paned, TRUE, TRUE, 0);
 }
 
+static GtkSourceView *feature_view(void) { Doc *d = cur_doc(); return d ? d->view : NULL; }
+static char *feature_path(void) { Doc *d = cur_doc(); return d ? doc_path(d) : NULL; }
+
 static void build_window(GApplication *app)
 {
     A.win = gtk_application_window_new(GTK_APPLICATION(app));
@@ -2496,12 +2500,14 @@ static void build_window(GApplication *app)
     gtk_window_add_accel_group(GTK_WINDOW(A.win), ACC);
     GtkWidget *vbox = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
     gtk_container_add(GTK_CONTAINER(A.win), vbox);
-    gtk_box_pack_start(GTK_BOX(vbox), build_menus(), FALSE, FALSE, 0);
+    GtkWidget *bar = build_menus();
+    omar_features_menu(bar, GTK_WINDOW(A.win), ACC, feature_view, feature_path);
+    gtk_box_pack_start(GTK_BOX(vbox), bar, FALSE, FALSE, 0);
     A.notebook = gtk_notebook_new();
     gtk_notebook_set_scrollable(GTK_NOTEBOOK(A.notebook), TRUE);
     g_signal_connect(A.notebook, "switch-page", G_CALLBACK(on_switch_page), NULL);
     GtkWidget *right = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
-    gtk_box_pack_start(GTK_BOX(right), A.notebook, TRUE, TRUE, 0);
+    gtk_box_pack_start(GTK_BOX(right), omar_layout(A.notebook), TRUE, TRUE, 0);
     build_side_panels(vbox, right);
 
     A.find_bar = gtk_box_new(GTK_ORIENTATION_VERTICAL, 4);

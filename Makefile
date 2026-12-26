@@ -3,8 +3,8 @@ PREFIX  ?= /usr
 DESTDIR ?=
 CC      ?= cc
 CFLAGS  ?= -O2 -g
-override CFLAGS += -std=gnu11 -Wall -Wextra -Wno-unused-parameter $(shell pkg-config --cflags gtk+-3.0 gtksourceview-4 uchardet) -DLOCALEDIR=\"$(PREFIX)/share/locale\"
-LIBS    := $(shell pkg-config --libs gtk+-3.0 gtksourceview-4 uchardet)
+override CFLAGS += -std=gnu11 -Wall -Wextra -Wno-unused-parameter $(shell pkg-config --cflags gtk+-3.0 gtksourceview-4 uchardet vte-2.91 gspell-1) -DLOCALEDIR=\"$(PREFIX)/share/locale\"
+LIBS    := $(shell pkg-config --libs gtk+-3.0 gtksourceview-4 uchardet vte-2.91 gspell-1)
 
 all: omar build/ar.mo
 
@@ -12,8 +12,8 @@ build/ar.mo: po/ar.po
 	@mkdir -p build
 	msgfmt --check -o $@ $<
 
-omar: main.c core.c encoding.c core.h encoding.h
-	$(CC) $(CFLAGS) -o $@ main.c core.c encoding.c $(LDFLAGS) $(LIBS)
+omar: main.c core.c encoding.c features.c core.h encoding.h features.h
+	$(CC) $(CFLAGS) -o $@ main.c core.c encoding.c features.c $(LDFLAGS) $(LIBS)
 
 check: build/unit
 	./build/unit
