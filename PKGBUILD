@@ -11,7 +11,7 @@ pkgver=0.0.1
 pkgrel=2
 pkgdesc="Omar - the Helwan text and code editor (GTK3, GtkSourceView, all languages)"
 arch=('x86_64' 'aarch64')
-url="https://github.com/helwan-linux"
+url="https://github.com/helwan-apps/omar"
 license=('custom')
 depends=('gtk3' 'gtksourceview4' 'glib2' 'uchardet' 'vte3' 'gspell')
 replaces=('hel-edit')
@@ -19,17 +19,20 @@ conflicts=('hel-edit')
 makedepends=('pkgconf' 'gettext')
 optdepends=('nema-desktop: saving protected files with administrator rights (nema-admin + polkit)')
 
+source=("$pkgname-main.tar.gz::$url/archive/refs/heads/main.tar.gz")
+sha256sums=('SKIP')
+
 build() {
-    cd "$startdir"
+    cd "$srcdir/$pkgname-main"
     make
 }
 
 check() {
-    cd "$startdir"
+    cd "$srcdir/$pkgname-main"
     make check
 }
 
 package() {
-    cd "$startdir"
+    cd "$srcdir/$pkgname-main"
     make DESTDIR="$pkgdir" PREFIX=/usr install
 }
