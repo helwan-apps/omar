@@ -1,0 +1,506 @@
+msgid ""
+msgstr "Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Words"
+msgstr ""
+
+msgid "Close"
+msgstr ""
+
+msgid "Untitled"
+msgstr ""
+
+msgid "Ln"
+msgstr ""
+
+msgid "Col"
+msgstr ""
+
+msgid "Spaces"
+msgstr ""
+
+msgid "Tabs"
+msgstr ""
+
+msgid "Plain Text"
+msgstr ""
+
+msgid "Could not open the file"
+msgstr ""
+
+msgid "Large file: colouring is off"
+msgstr ""
+
+msgid "This file is read-only for you. Saving will ask for administrator rights."
+msgstr ""
+
+msgid "Edit as Administrator"
+msgstr ""
+
+msgid "Save As"
+msgstr ""
+
+msgid "Cancel"
+msgstr ""
+
+msgid "Save"
+msgstr ""
+
+msgid "Cannot save with administrator rights"
+msgstr ""
+
+msgid "nema-admin was not found."
+msgstr ""
+
+msgid "Could not save with administrator rights"
+msgstr ""
+
+msgid "The administrator password was not given."
+msgstr ""
+
+msgid "The copy failed."
+msgstr ""
+
+msgid "Could not save"
+msgstr ""
+
+msgid "Saved with administrator rights"
+msgstr ""
+
+msgid "The file changed on disk"
+msgstr ""
+
+msgid "Someone else changed it after you opened it. Overwrite it with your text?"
+msgstr ""
+
+msgid "Overwrite"
+msgstr ""
+
+msgid "Some characters do not exist in this encoding"
+msgstr ""
+
+msgid "Save as UTF-8 instead? UTF-8 holds every character."
+msgstr ""
+
+msgid "You do not have permission to write this file"
+msgstr ""
+
+msgid "Save it with administrator rights?"
+msgstr ""
+
+msgid "Save as Administrator"
+msgstr ""
+
+msgid "Could not save the file"
+msgstr ""
+
+msgid "Saved"
+msgstr ""
+
+msgid "Save changes to \"%s\"?"
+msgstr ""
+
+msgid "Your changes are lost if you do not save them."
+msgstr ""
+
+msgid "Discard"
+msgstr ""
+
+msgid "The file changed on disk and was reloaded"
+msgstr ""
+
+msgid "This file changed on disk."
+msgstr ""
+
+msgid "Reload (lose my changes)"
+msgstr ""
+
+msgid "Could not start nema-admin"
+msgstr ""
+
+msgid "Open"
+msgstr ""
+
+msgid "No results"
+msgstr ""
+
+msgid "%d of %d"
+msgstr ""
+
+msgid "%d results"
+msgstr ""
+
+msgid "Search wrapped around"
+msgstr ""
+
+msgid "Not found"
+msgstr ""
+
+msgid "Replaced %u"
+msgstr ""
+
+msgid "Reload and lose your changes?"
+msgstr ""
+
+msgid "Reload"
+msgstr ""
+
+msgid "This language has no line comment"
+msgstr ""
+
+msgid "Trimmed %d characters"
+msgstr ""
+
+msgid "Go to line"
+msgstr ""
+
+msgid "Go"
+msgstr ""
+
+msgid "Font"
+msgstr ""
+
+msgid "Reload the file as:"
+msgstr ""
+
+msgid "Save the file as:"
+msgstr ""
+
+msgid "Select some text first"
+msgstr ""
+
+msgid "No folder open"
+msgstr ""
+
+msgid "Go to file"
+msgstr ""
+
+msgid "Type part of a file name"
+msgstr ""
+
+msgid "%d results (stopped at the limit) in %d files"
+msgstr ""
+
+msgid "%d results in %d files"
+msgstr ""
+
+msgid "Searching... %u of %u files, %d results"
+msgstr ""
+
+msgid "The search pattern is not valid"
+msgstr ""
+
+msgid "Find in files"
+msgstr ""
+
+msgid "Search"
+msgstr ""
+
+msgid "Match case"
+msgstr ""
+
+msgid "Regular expression"
+msgstr ""
+
+msgid "Ignore Arabic diacritics"
+msgstr ""
+
+msgid "No closed tab to reopen"
+msgstr ""
+
+msgid "Saved %d files"
+msgstr ""
+
+msgid "Open Folder"
+msgstr ""
+
+msgid "The Helwan text editor"
+msgstr ""
+
+msgid "File"
+msgstr ""
+
+msgid "New"
+msgstr ""
+
+msgid "Open..."
+msgstr ""
+
+msgid "Open Folder..."
+msgstr ""
+
+msgid "Close Folder"
+msgstr ""
+
+msgid "Open Recent"
+msgstr ""
+
+msgid "Reopen Closed Tab"
+msgstr ""
+
+msgid "Save As..."
+msgstr ""
+
+msgid "Save All"
+msgstr ""
+
+msgid "Reload from disk"
+msgstr ""
+
+msgid "Show in Nema Files"
+msgstr ""
+
+msgid "Close tab"
+msgstr ""
+
+msgid "Quit"
+msgstr ""
+
+msgid "Edit"
+msgstr ""
+
+msgid "Undo"
+msgstr ""
+
+msgid "Redo"
+msgstr ""
+
+msgid "Cut"
+msgstr ""
+
+msgid "Copy"
+msgstr ""
+
+msgid "Paste"
+msgstr ""
+
+msgid "Select all"
+msgstr ""
+
+msgid "Duplicate line"
+msgstr ""
+
+msgid "Delete line"
+msgstr ""
+
+msgid "Toggle comment"
+msgstr ""
+
+msgid "Trim trailing spaces"
+msgstr ""
+
+msgid "Select next occurrence"
+msgstr ""
+
+msgid "Selection"
+msgstr ""
+
+msgid "Uppercase"
+msgstr ""
+
+msgid "Lowercase"
+msgstr ""
+
+msgid "Sort lines A to Z"
+msgstr ""
+
+msgid "Sort lines Z to A"
+msgstr ""
+
+msgid "Remove duplicate lines"
+msgstr ""
+
+msgid "Join lines"
+msgstr ""
+
+msgid "Go to file..."
+msgstr ""
+
+msgid "Find in files..."
+msgstr ""
+
+msgid "Find..."
+msgstr ""
+
+msgid "Find next"
+msgstr ""
+
+msgid "Find previous"
+msgstr ""
+
+msgid "Replace..."
+msgstr ""
+
+msgid "Go to line..."
+msgstr ""
+
+msgid "View"
+msgstr ""
+
+msgid "Sidebar"
+msgstr ""
+
+msgid "Minimap"
+msgstr ""
+
+msgid "Auto-close brackets and quotes"
+msgstr ""
+
+msgid "Auto-complete words"
+msgstr ""
+
+msgid "Show hidden files in the sidebar"
+msgstr ""
+
+msgid "Word wrap"
+msgstr ""
+
+msgid "Line numbers"
+msgstr ""
+
+msgid "Highlight current line"
+msgstr ""
+
+msgid "Show spaces and tabs"
+msgstr ""
+
+msgid "Zoom in"
+msgstr ""
+
+msgid "Zoom out"
+msgstr ""
+
+msgid "Reset zoom"
+msgstr ""
+
+msgid "Font..."
+msgstr ""
+
+msgid "Tab width"
+msgstr ""
+
+msgid "Theme"
+msgstr ""
+
+msgid "Text direction"
+msgstr ""
+
+msgid "Insert spaces instead of tabs"
+msgstr ""
+
+msgid "Light"
+msgstr ""
+
+msgid "Dark"
+msgstr ""
+
+msgid "Automatic"
+msgstr ""
+
+msgid "Left to right"
+msgstr ""
+
+msgid "Right to left"
+msgstr ""
+
+msgid "Next tab"
+msgstr ""
+
+msgid "Previous tab"
+msgstr ""
+
+msgid "Help"
+msgstr ""
+
+msgid "About Omar"
+msgstr ""
+
+msgid "Word"
+msgstr ""
+
+msgid "Whole words"
+msgstr ""
+
+msgid "Ignore Arabic diacritics and alef/ya forms"
+msgstr ""
+
+msgid "Replace with"
+msgstr ""
+
+msgid "Replace"
+msgstr ""
+
+msgid "Replace all"
+msgstr ""
+
+msgid "Unsaved work was found"
+msgstr ""
+
+msgid "Omar closed unexpectedly last time. Restore your unsaved documents?"
+msgstr ""
+
+msgid "Restore"
+msgstr ""
+
+msgid "Restored %d unsaved documents"
+msgstr ""
+
+msgid "Usage: hel-edit [FILE[:LINE]]...\n       hel-edit +LINE FILE"
+msgstr ""
+
+msgid "Line"
+msgstr ""
+
+msgid "Text"
+msgstr ""
+
+msgid "Copy path"
+msgstr ""
+
+msgid "Refresh"
+msgstr ""
+
+msgid "Unicode"
+msgstr ""
+
+msgid "Western"
+msgstr ""
+
+msgid "Central European"
+msgstr ""
+
+msgid "Cyrillic"
+msgstr ""
+
+msgid "Greek"
+msgstr ""
+
+msgid "Turkish"
+msgstr ""
+
+msgid "Hebrew"
+msgstr ""
+
+msgid "Arabic"
+msgstr ""
+
+msgid "Baltic"
+msgstr ""
+
+msgid "Vietnamese"
+msgstr ""
+
+msgid "Thai"
+msgstr ""
+
+msgid "Japanese"
+msgstr ""
+
+msgid "Chinese, simplified"
+msgstr ""
+
+msgid "Chinese, traditional"
+msgstr ""
+
+msgid "Korean"
+msgstr ""

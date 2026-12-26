@@ -1,0 +1,516 @@
+msgid ""
+msgstr "Content-Type: text/plain; charset=UTF-8\nLanguage: ar\n"
+
+msgid "Words"
+msgstr "كلمات"
+
+msgid "Close"
+msgstr "إغلاق"
+
+msgid "Untitled"
+msgstr "بدون عنوان"
+
+msgid "Ln"
+msgstr "س"
+
+msgid "Col"
+msgstr "ع"
+
+msgid "Spaces"
+msgstr "مسافات"
+
+msgid "Tabs"
+msgstr "Tab"
+
+msgid "Plain Text"
+msgstr "نص عادي"
+
+msgid "Could not open the file"
+msgstr "تعذّر فتح الملف"
+
+msgid "Large file: colouring is off"
+msgstr "ملف كبير: التلوين متوقف"
+
+msgid "This file is read-only for you. Saving will ask for administrator rights."
+msgstr "هذا الملف للقراءة فقط بالنسبة لك. الحفظ سيطلب صلاحيات المسؤول."
+
+msgid "Edit as Administrator"
+msgstr "تحرير كمسؤول"
+
+msgid "Save As"
+msgstr "حفظ باسم"
+
+msgid "Cancel"
+msgstr "إلغاء"
+
+msgid "Save"
+msgstr "حفظ"
+
+msgid "Cannot save with administrator rights"
+msgstr "تعذّر الحفظ بصلاحيات المسؤول"
+
+msgid "nema-admin was not found."
+msgstr "لم يتم العثور على nema-admin."
+
+msgid "Could not save with administrator rights"
+msgstr "تعذّر الحفظ بصلاحيات المسؤول"
+
+msgid "The administrator password was not given."
+msgstr "لم تُدخل كلمة مرور المسؤول."
+
+msgid "The copy failed."
+msgstr "فشل النسخ."
+
+msgid "Could not save"
+msgstr "تعذّر الحفظ"
+
+msgid "Saved with administrator rights"
+msgstr "تم الحفظ بصلاحيات المسؤول"
+
+msgid "The file changed on disk"
+msgstr "تغيّر الملف على القرص"
+
+msgid "Someone else changed it after you opened it. Overwrite it with your text?"
+msgstr "تغيّر بعد أن فتحته. هل تستبدله بنصّك؟"
+
+msgid "Overwrite"
+msgstr "استبدال"
+
+msgid "Some characters do not exist in this encoding"
+msgstr "بعض الحروف غير موجودة في هذا الترميز"
+
+msgid "Save as UTF-8 instead? UTF-8 holds every character."
+msgstr "هل تحفظ بـ UTF-8؟ فهو يحوي كل الحروف."
+
+msgid "You do not have permission to write this file"
+msgstr "ليس لديك صلاحية الكتابة في هذا الملف"
+
+msgid "Save it with administrator rights?"
+msgstr "هل تحفظه بصلاحيات المسؤول؟"
+
+msgid "Save as Administrator"
+msgstr "حفظ كمسؤول"
+
+msgid "Could not save the file"
+msgstr "تعذّر حفظ الملف"
+
+msgid "Saved"
+msgstr "تم الحفظ"
+
+#, c-format
+msgid "Save changes to \"%s\"?"
+msgstr "هل تحفظ التغييرات في \"%s\"؟"
+
+msgid "Your changes are lost if you do not save them."
+msgstr "ستضيع تغييراتك إن لم تحفظها."
+
+msgid "Discard"
+msgstr "تجاهل"
+
+msgid "The file changed on disk and was reloaded"
+msgstr "تغيّر الملف على القرص وتمت إعادة تحميله"
+
+msgid "This file changed on disk."
+msgstr "تغيّر هذا الملف على القرص."
+
+msgid "Reload (lose my changes)"
+msgstr "إعادة التحميل (وفقد تغييراتي)"
+
+msgid "Could not start nema-admin"
+msgstr "تعذّر تشغيل nema-admin"
+
+msgid "Open"
+msgstr "فتح"
+
+msgid "No results"
+msgstr "لا نتائج"
+
+#, c-format
+msgid "%d of %d"
+msgstr "%d من %d"
+
+#, c-format
+msgid "%d results"
+msgstr "%d نتيجة"
+
+msgid "Search wrapped around"
+msgstr "عاد البحث من البداية"
+
+msgid "Not found"
+msgstr "غير موجود"
+
+#, c-format
+msgid "Replaced %u"
+msgstr "تم استبدال %u"
+
+msgid "Reload and lose your changes?"
+msgstr "إعادة التحميل وفقد تغييراتك؟"
+
+msgid "Reload"
+msgstr "إعادة تحميل"
+
+msgid "This language has no line comment"
+msgstr "هذه اللغة ليس لها تعليق سطر"
+
+#, c-format
+msgid "Trimmed %d characters"
+msgstr "تم حذف %d حرفًا"
+
+msgid "Go to line"
+msgstr "اذهب إلى السطر"
+
+msgid "Go"
+msgstr "اذهب"
+
+msgid "Font"
+msgstr "الخط"
+
+msgid "Reload the file as:"
+msgstr "إعادة تحميل الملف بترميز:"
+
+msgid "Save the file as:"
+msgstr "حفظ الملف بترميز:"
+
+msgid "Select some text first"
+msgstr "حدّد نصًّا أولًا"
+
+msgid "No folder open"
+msgstr "لا يوجد مجلد مفتوح"
+
+msgid "Go to file"
+msgstr "اذهب إلى ملف"
+
+msgid "Type part of a file name"
+msgstr "اكتب جزءًا من اسم الملف"
+
+#, c-format
+msgid "%d results (stopped at the limit) in %d files"
+msgstr "%d نتيجة (توقف عند الحد) في %d ملف"
+
+#, c-format
+msgid "%d results in %d files"
+msgstr "%d نتيجة في %d ملف"
+
+#, c-format
+msgid "Searching... %u of %u files, %d results"
+msgstr "جارٍ البحث... %u من %u ملف، %d نتيجة"
+
+msgid "The search pattern is not valid"
+msgstr "نمط البحث غير صالح"
+
+msgid "Find in files"
+msgstr "بحث في الملفات"
+
+msgid "Search"
+msgstr "بحث"
+
+msgid "Match case"
+msgstr "مطابقة الحالة"
+
+msgid "Regular expression"
+msgstr "تعبير نمطي"
+
+msgid "Ignore Arabic diacritics"
+msgstr "تجاهل التشكيل"
+
+msgid "No closed tab to reopen"
+msgstr "لا يوجد تبويب مغلق"
+
+#, c-format
+msgid "Saved %d files"
+msgstr "تم حفظ %d ملف"
+
+msgid "Open Folder"
+msgstr "فتح مجلد"
+
+msgid "The Helwan text editor"
+msgstr "محرر نصوص هيلوان"
+
+msgid "File"
+msgstr "الملف"
+
+msgid "New"
+msgstr "جديد"
+
+msgid "Open..."
+msgstr "فتح..."
+
+msgid "Open Folder..."
+msgstr "فتح مجلد..."
+
+msgid "Close Folder"
+msgstr "إغلاق المجلد"
+
+msgid "Open Recent"
+msgstr "المفتوحة مؤخرًا"
+
+msgid "Reopen Closed Tab"
+msgstr "إعادة فتح تبويب مغلق"
+
+msgid "Save As..."
+msgstr "حفظ باسم..."
+
+msgid "Save All"
+msgstr "حفظ الكل"
+
+msgid "Reload from disk"
+msgstr "إعادة التحميل من القرص"
+
+msgid "Show in Nema Files"
+msgstr "إظهار في Nema Files"
+
+msgid "Close tab"
+msgstr "إغلاق التبويب"
+
+msgid "Quit"
+msgstr "خروج"
+
+msgid "Edit"
+msgstr "تحرير"
+
+msgid "Undo"
+msgstr "تراجع"
+
+msgid "Redo"
+msgstr "إعادة"
+
+msgid "Cut"
+msgstr "قص"
+
+msgid "Copy"
+msgstr "نسخ"
+
+msgid "Paste"
+msgstr "لصق"
+
+msgid "Select all"
+msgstr "تحديد الكل"
+
+msgid "Duplicate line"
+msgstr "تكرار السطر"
+
+msgid "Delete line"
+msgstr "حذف السطر"
+
+msgid "Toggle comment"
+msgstr "تبديل التعليق"
+
+msgid "Trim trailing spaces"
+msgstr "حذف المسافات الزائدة"
+
+msgid "Select next occurrence"
+msgstr "تحديد التكرار التالي"
+
+msgid "Selection"
+msgstr "التحديد"
+
+msgid "Uppercase"
+msgstr "أحرف كبيرة"
+
+msgid "Lowercase"
+msgstr "أحرف صغيرة"
+
+msgid "Sort lines A to Z"
+msgstr "ترتيب الأسطر تصاعديًا"
+
+msgid "Sort lines Z to A"
+msgstr "ترتيب الأسطر تنازليًا"
+
+msgid "Remove duplicate lines"
+msgstr "حذف الأسطر المكررة"
+
+msgid "Join lines"
+msgstr "دمج الأسطر"
+
+msgid "Go to file..."
+msgstr "اذهب إلى ملف..."
+
+msgid "Find in files..."
+msgstr "بحث في الملفات..."
+
+msgid "Find..."
+msgstr "بحث..."
+
+msgid "Find next"
+msgstr "التالي"
+
+msgid "Find previous"
+msgstr "السابق"
+
+msgid "Replace..."
+msgstr "استبدال..."
+
+msgid "Go to line..."
+msgstr "اذهب إلى السطر..."
+
+msgid "View"
+msgstr "عرض"
+
+msgid "Sidebar"
+msgstr "الشريط الجانبي"
+
+msgid "Minimap"
+msgstr "خريطة مصغّرة"
+
+msgid "Auto-close brackets and quotes"
+msgstr "إغلاق الأقواس والاقتباسات تلقائيًا"
+
+msgid "Auto-complete words"
+msgstr "إكمال الكلمات تلقائيًا"
+
+msgid "Show hidden files in the sidebar"
+msgstr "إظهار الملفات المخفية"
+
+msgid "Word wrap"
+msgstr "التفاف الأسطر"
+
+msgid "Line numbers"
+msgstr "أرقام الأسطر"
+
+msgid "Highlight current line"
+msgstr "تمييز السطر الحالي"
+
+msgid "Show spaces and tabs"
+msgstr "إظهار المسافات"
+
+msgid "Zoom in"
+msgstr "تكبير"
+
+msgid "Zoom out"
+msgstr "تصغير"
+
+msgid "Reset zoom"
+msgstr "الحجم الأصلي"
+
+msgid "Font..."
+msgstr "الخط..."
+
+msgid "Tab width"
+msgstr "عرض Tab"
+
+msgid "Theme"
+msgstr "السمة"
+
+msgid "Text direction"
+msgstr "اتجاه النص"
+
+msgid "Insert spaces instead of tabs"
+msgstr "مسافات بدل Tab"
+
+msgid "Light"
+msgstr "فاتحة"
+
+msgid "Dark"
+msgstr "داكنة"
+
+msgid "Automatic"
+msgstr "تلقائي"
+
+msgid "Left to right"
+msgstr "يسار لليمين"
+
+msgid "Right to left"
+msgstr "يمين لليسار"
+
+msgid "Next tab"
+msgstr "التبويب التالي"
+
+msgid "Previous tab"
+msgstr "التبويب السابق"
+
+msgid "Help"
+msgstr "مساعدة"
+
+msgid "About Omar"
+msgstr "عن عمر"
+
+msgid "Word"
+msgstr "كلمة"
+
+msgid "Whole words"
+msgstr "كلمات كاملة"
+
+msgid "Ignore Arabic diacritics and alef/ya forms"
+msgstr "تجاهل التشكيل وأشكال الألف والياء"
+
+msgid "Replace with"
+msgstr "استبدل بـ"
+
+msgid "Replace"
+msgstr "استبدال"
+
+msgid "Replace all"
+msgstr "استبدال الكل"
+
+msgid "Unsaved work was found"
+msgstr "تم العثور على عمل غير محفوظ"
+
+msgid "Omar closed unexpectedly last time. Restore your unsaved documents?"
+msgstr "أُغلق عمر بشكل غير متوقع في المرة الماضية. هل تستعيد مستنداتك غير المحفوظة؟"
+
+msgid "Restore"
+msgstr "استعادة"
+
+#, c-format
+msgid "Restored %d unsaved documents"
+msgstr "تمت استعادة %d مستندات غير محفوظة"
+
+msgid "Usage: hel-edit [FILE[:LINE]]...\n       hel-edit +LINE FILE"
+msgstr "الاستخدام: hel-edit [ملف[:سطر]]...\n          hel-edit +سطر ملف"
+
+msgid "Line"
+msgstr "السطر"
+
+msgid "Text"
+msgstr "النص"
+
+msgid "Copy path"
+msgstr "نسخ المسار"
+
+msgid "Refresh"
+msgstr "تحديث"
+
+msgid "Unicode"
+msgstr "يونيكود"
+
+msgid "Western"
+msgstr "غربي"
+
+msgid "Central European"
+msgstr "أوروبا الوسطى"
+
+msgid "Cyrillic"
+msgstr "سيريلي"
+
+msgid "Greek"
+msgstr "يوناني"
+
+msgid "Turkish"
+msgstr "تركي"
+
+msgid "Hebrew"
+msgstr "عبري"
+
+msgid "Arabic"
+msgstr "عربي"
+
+msgid "Baltic"
+msgstr "بلطيقي"
+
+msgid "Vietnamese"
+msgstr "فيتنامي"
+
+msgid "Thai"
+msgstr "تايلاندي"
+
+msgid "Japanese"
+msgstr "ياباني"
+
+msgid "Chinese, simplified"
+msgstr "صيني مبسط"
+
+msgid "Chinese, traditional"
+msgstr "صيني تقليدي"
+
+msgid "Korean"
+msgstr "كوري"

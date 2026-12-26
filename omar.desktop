@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Omar
+Name[ar]=عمر
+Comment=Text and code editor
+Comment[ar]=محرر نصوص وأكواد
+Exec=omar %F
+TryExec=omar
+Icon=accessories-text-editor
+Terminal=false
+StartupNotify=true
+Categories=Utility;TextEditor;
+MimeType=text/plain;text/markdown;text/x-csrc;text/x-chdr;text/x-python;text/x-shellscript;text/x-makefile;application/x-shellscript;application/json;application/xml;text/html;text/css;text/x-log;
+Keywords=text;editor;code;edit;notepad;محرر;نص;
