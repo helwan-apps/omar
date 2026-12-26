@@ -1,15 +1,23 @@
 /* Terminal and Run, split view, Git, command palette, symbols, printing, spell checking. */
 #include "features.h"
+#include "smart.h"
 #include <vte/vte.h>
 #include <gspell/gspell.h>
 #include <glib/gi18n.h>
 #include <string.h>
+#include <unistd.h>
 
 static GtkWindow *win;
 static OmarViewFn cur_view;
 static OmarPathFn cur_path;
 static GtkWidget *menubar, *hpane, *vpane, *term, *term_box, *split;
 static GtkSourceView *split_of;
+static GKeyFile *config;
+static void (*config_save)(void);
+static gboolean dark_theme;
+
+#define TERM_PT_DEFAULT 11
+static int term_pt = TERM_PT_DEFAULT;
 
 GtkWidget *omar_layout(GtkWidget *notebook)
 {
@@ -28,17 +36,91 @@ static void message(const char *text)
 }
 
 /* ---------------------------------------------------------------- terminal ---- */
+/* The shell starts in the background: a command sent before it is there would be lost, so it waits. */
+static gboolean shell_ready;
+static char *pending;
+static gboolean (*save_current)(void);
+
+static void term_send(const char *line)
+{
+    if (shell_ready) vte_terminal_feed_child(VTE_TERMINAL(term), line, -1);
+    else { g_free(pending); pending = g_strdup(line); }
+}
+
+static void on_spawned(VteTerminal *t, GPid pid, GError *error, gpointer u)
+{
+    if (error) { vte_terminal_feed(t, error->message, -1); g_clear_pointer(&pending, g_free); return; }
+    shell_ready = TRUE;
+    if (pending) { term_send(pending); g_clear_pointer(&pending, g_free); }
+}
+
+void omar_features_set_save(gboolean (*save)(void)) { save_current = save; }
+
 static void spawn_shell(void)
 {
+    shell_ready = FALSE;
     char *path = cur_path(), *dir = path ? g_path_get_dirname(path) : g_strdup(g_get_home_dir());
     char *shell = vte_get_user_shell();
     char *argv[] = { shell ? shell : "/bin/sh", NULL };
     vte_terminal_spawn_async(VTE_TERMINAL(term), VTE_PTY_DEFAULT, dir, argv, NULL, G_SPAWN_DEFAULT,
-                             NULL, NULL, NULL, -1, NULL, NULL, NULL);
+                             NULL, NULL, NULL, -1, NULL, on_spawned, NULL);
     g_free(shell); g_free(dir); g_free(path);
 }
 
 static void on_shell_exit(VteTerminal *t, int status, gpointer u) { gtk_widget_hide(term_box); spawn_shell(); }
+
+static void term_apply(void)
+{
+    if (!term) return;
+    static const char *light[16] = { "#171421", "#c01c28", "#1e7b45", "#8f5a00", "#12488b", "#813d9c", "#0f6f86", "#5e5c64",
+                                     "#3d3846", "#a51d2d", "#17663a", "#7a4c00", "#1a5fb4", "#613583", "#0b5c70", "#241f31" };
+    GdkRGBA fg, bg, pal[16];
+    gdk_rgba_parse(&fg, dark_theme ? "#d3d7cf" : "#171421");
+    gdk_rgba_parse(&bg, dark_theme ? "#1e1e1e" : "#ffffff");
+    for (int i = 0; i < 16; i++) gdk_rgba_parse(&pal[i], light[i]);
+    vte_terminal_set_colors(VTE_TERMINAL(term), &fg, &bg, dark_theme ? NULL : pal, dark_theme ? 0 : 16);
+
+    char *family = config ? g_key_file_get_string(config, "editor", "font", NULL) : NULL;
+    PangoFontDescription *fd = pango_font_description_new();
+    pango_font_description_set_family(fd, family ? family : "Monospace");
+    pango_font_description_set_size(fd, term_pt * PANGO_SCALE);
+    vte_terminal_set_font(VTE_TERMINAL(term), fd);
+    pango_font_description_free(fd);
+    g_free(family);
+}
+
+static void term_set_size(int pt)
+{
+    term_pt = CLAMP(pt, 6, 72);
+    if (config) g_key_file_set_integer(config, "editor", "term_size", term_pt);
+    if (config_save) config_save();
+    term_apply();
+}
+static void act_term_bigger(void)  { term_set_size(term_pt + 1); }
+static void act_term_smaller(void) { term_set_size(term_pt - 1); }
+static void act_term_reset(void)   { term_set_size(TERM_PT_DEFAULT); }
+
+/* Ctrl+wheel over the terminal */
+static gboolean on_term_scroll(GtkWidget *w, GdkEventScroll *e, gpointer u)
+{
+    if (!(e->state & GDK_CONTROL_MASK)) return FALSE;
+    if (e->direction == GDK_SCROLL_UP || (e->direction == GDK_SCROLL_SMOOTH && e->delta_y < 0)) act_term_bigger();
+    else if (e->direction == GDK_SCROLL_DOWN || (e->direction == GDK_SCROLL_SMOOTH && e->delta_y > 0)) act_term_smaller();
+    return TRUE;
+}
+
+void omar_features_config(GKeyFile *cfg, void (*save)(void))
+{
+    config = cfg; config_save = save;
+    if (g_key_file_has_key(cfg, "editor", "term_size", NULL))
+        term_pt = CLAMP(g_key_file_get_integer(cfg, "editor", "term_size", NULL), 6, 72);
+}
+
+void omar_features_apply(gboolean dark)
+{
+    dark_theme = dark;
+    term_apply();
+}
 
 static void term_show(void)
 {
@@ -49,6 +131,8 @@ static void term_show(void)
         gtk_widget_set_size_request(term_box, -1, 180);
         gtk_paned_pack2(GTK_PANED(vpane), term_box, FALSE, FALSE);
         g_signal_connect(term, "child-exited", G_CALLBACK(on_shell_exit), NULL);
+        g_signal_connect(term, "scroll-event", G_CALLBACK(on_term_scroll), NULL);
+        term_apply();
         spawn_shell();
     }
     gtk_widget_show_all(term_box);
@@ -62,32 +146,107 @@ static void act_terminal(void)
     } else { term_show(); gtk_widget_grab_focus(term); }
 }
 
-static void act_run(void)
+/* {f} is the file; a command that compiles puts the program in a temporary place. */
+#define OUT "{o}"        /* replaced here, not by the shell: fish has no $$ */
+static const struct { const char *ext, *cmd; } RUN[] = {
+    { ".py", "python3 {f}" },       { ".sh", "bash {f}" },           { ".zsh", "zsh {f}" },          { ".fish", "fish {f}" },
+    { ".js", "node {f}" },          { ".mjs", "node {f}" },          { ".ts", "npx tsx {f}" },       { ".go", "go run {f}" },
+    { ".c", "gcc -Wall {f} -o " OUT " && " OUT },                    { ".cpp", "g++ -Wall {f} -o " OUT " && " OUT },
+    { ".cc", "g++ -Wall {f} -o " OUT " && " OUT },                   { ".cxx", "g++ -Wall {f} -o " OUT " && " OUT },
+    { ".rs", "rustc {f} -o " OUT " && " OUT },                       { ".java", "java {f}" },
+    { ".kts", "kotlinc -script {f}" },                               { ".scala", "scala {f}" },
+    { ".rb", "ruby {f}" },          { ".pl", "perl {f}" },           { ".raku", "raku {f}" },        { ".php", "php {f}" },
+    { ".lua", "lua {f}" },          { ".r", "Rscript {f}" },         { ".R", "Rscript {f}" },        { ".jl", "julia {f}" },
+    { ".swift", "swift {f}" },      { ".dart", "dart run {f}" },     { ".cs", "dotnet run {f}" },    { ".fsx", "dotnet fsi {f}" },
+    { ".hs", "runghc {f}" },        { ".ml", "ocaml {f}" },          { ".ex", "elixir {f}" },        { ".exs", "elixir {f}" },
+    { ".erl", "escript {f}" },      { ".clj", "clojure -M {f}" },    { ".lisp", "sbcl --script {f}" },
+    { ".scm", "guile {f}" },        { ".rkt", "racket {f}" },        { ".tcl", "tclsh {f}" },        { ".groovy", "groovy {f}" },
+    { ".zig", "zig run {f}" },      { ".nim", "nim r {f}" },         { ".v", "v run {f}" },          { ".cr", "crystal run {f}" },
+    { ".d", "dmd -run {f}" },       { ".odin", "odin run {f} -file" },                               { ".ps1", "pwsh -File {f}" },
+    { ".pas", "fpc {f} -o" OUT " && " OUT },                         { ".f90", "gfortran {f} -o " OUT " && " OUT },
+    { ".adb", "gnatmake {f} -o " OUT " && " OUT },     { ".cob", "cobc -x {f} -o " OUT " && " OUT },
+    { ".vala", "vala {f}" },        { ".mojo", "mojo {f}" },         { ".gleam", "gleam run" },
+    { "Makefile", "make" },         { "makefile", "make" },
+};
+
+static char *replace(const char *text, const char *what, const char *with)
 {
+    char **parts = g_strsplit(text, what, -1), *out = g_strjoinv(with, parts);
+    g_strfreev(parts);
+    return out;
+}
+
+static void run_in_terminal(const char *dir, const char *cmd)
+{
+    term_show();
+    char *qd = g_shell_quote(dir), *line = g_strdup_printf("cd %s && %s\n", qd, cmd);
+    term_send(line);
+    g_free(line); g_free(qd);
+    gtk_widget_grab_focus(term);
+}
+
+static void run(gboolean project)
+{
+    if (save_current && !save_current()) return;   /* run what is on the screen; FALSE: not saved */
     char *path = cur_path();
     if (!path) { message(_("Save the file first.")); return; }
-    char *q = g_shell_quote(path), *dir = g_path_get_dirname(path), *qd = g_shell_quote(dir), *cmd = NULL;
-    if (g_str_has_suffix(path, ".py")) cmd = g_strdup_printf("python3 %s", q);
-    else if (g_str_has_suffix(path, ".sh")) cmd = g_strdup_printf("bash %s", q);
-    else if (g_str_has_suffix(path, ".go")) cmd = g_strdup_printf("go run %s", q);
-    else if (g_str_has_suffix(path, ".js")) cmd = g_strdup_printf("node %s", q);
-    else if (g_str_has_suffix(path, ".c")) cmd = g_strdup_printf("gcc -Wall %s -o /tmp/omar-run-$$ && /tmp/omar-run-$$", q);
-    else if (g_str_has_suffix(path, "Makefile")) cmd = g_strdup("make");
-    if (cmd) {
-        term_show();
-        char *line = g_strdup_printf("cd %s && %s\n", qd, cmd);   /* runs the file as saved on disk */
-        vte_terminal_feed_child(VTE_TERMINAL(term), line, -1);
-        g_free(line);
-        gtk_widget_grab_focus(term);
-    } else message(_("Run does not know this kind of file."));
-    g_free(cmd); g_free(qd); g_free(dir); g_free(q); g_free(path);
+    char *q = g_shell_quote(path), *dir = g_path_get_dirname(path), *cmd = NULL, *root = NULL;
+    if (project && (cmd = omar_project_command(dir, &root))) {
+        run_in_terminal(root, cmd);
+        g_free(cmd); g_free(root); g_free(dir); g_free(q); g_free(path);
+        return;
+    }
+    for (guint i = 0; i < G_N_ELEMENTS(RUN) && !cmd; i++)
+        if (g_str_has_suffix(path, RUN[i].ext)) {
+            char *prog = g_strdup_printf("%s/omar-run-%d", g_get_tmp_dir(), (int)getpid()), *qp = g_shell_quote(prog);
+            char *step = replace(RUN[i].cmd, "{o}", qp);
+            cmd = replace(step, "{f}", q);
+            g_free(step); g_free(qp); g_free(prog);
+        }
+    if (cmd) run_in_terminal(dir, cmd);
+    else message(_("Run does not know this kind of file."));
+    g_free(cmd); g_free(dir); g_free(q); g_free(path);
 }
+
+static void act_run(void)      { run(TRUE); }
+static void act_run_file(void) { run(FALSE); }
 
 /* Ctrl+C and friends belong to the terminal while it has the focus, not to the menus. */
 static gboolean on_key(GtkWidget *w, GdkEventKey *e, gpointer u)
 {
+    GdkModifierType mod = e->state & gtk_accelerator_get_default_mod_mask();
+    if (g_getenv("OMAR_DEBUG_KEYS")) g_printerr("key %s, modifiers 0x%x\n", gdk_keyval_name(e->keyval), (unsigned)mod);
+    /* handled here, not left to the menu accelerators, so that they work wherever the focus is */
+    if (e->keyval == GDK_KEY_F5 && !(mod & ~GDK_SHIFT_MASK)) { run(!(mod & GDK_SHIFT_MASK)); return TRUE; }
+    /* Ctrl+Enter does the same, for keyboards where F5 never arrives */
+    if ((e->keyval == GDK_KEY_Return || e->keyval == GDK_KEY_KP_Enter) && (mod & GDK_CONTROL_MASK) && !(mod & GDK_MOD1_MASK)) {
+        run(!(mod & GDK_SHIFT_MASK));
+        return TRUE;
+    }
+    /* the key as printed on it: the right Alt (AltGr) turns "=" into another character and is not reported as Alt */
+    guint base = 0;
+    gdk_keymap_translate_keyboard_state(gdk_keymap_get_for_display(gtk_widget_get_display(w)), e->hardware_keycode, 0, e->group, &base, NULL, NULL, NULL);
+    gboolean altgr = !(mod & GDK_SHIFT_MASK) && e->keyval != base && (base == GDK_KEY_equal || base == GDK_KEY_minus || base == GDK_KEY_0);
+    if ((mod & GDK_CONTROL_MASK) && ((mod & GDK_MOD1_MASK) || altgr)) {
+        switch (altgr ? base : e->keyval) {
+        case GDK_KEY_plus: case GDK_KEY_equal: case GDK_KEY_KP_Add: act_term_bigger(); return TRUE;
+        case GDK_KEY_minus: case GDK_KEY_underscore: case GDK_KEY_KP_Subtract: act_term_smaller(); return TRUE;
+        case GDK_KEY_0: case GDK_KEY_KP_0: act_term_reset(); return TRUE;
+        }
+    }
     if (!term || !gtk_widget_has_focus(term)) return FALSE;
-    if ((e->state & GDK_CONTROL_MASK) && e->keyval == GDK_KEY_grave) return FALSE;
+    if ((e->state & GDK_CONTROL_MASK) && (e->state & GDK_SHIFT_MASK)) {
+        if (e->keyval == GDK_KEY_C || e->keyval == GDK_KEY_c) { vte_terminal_copy_clipboard_format(VTE_TERMINAL(term), VTE_FORMAT_TEXT); return TRUE; }
+        if (e->keyval == GDK_KEY_V || e->keyval == GDK_KEY_v) { vte_terminal_paste_clipboard(VTE_TERMINAL(term)); return TRUE; }
+    }
+    if (e->state & GDK_CONTROL_MASK) {
+        if (e->keyval == GDK_KEY_grave) return FALSE;
+        switch (e->keyval) {
+        case GDK_KEY_plus: case GDK_KEY_equal: case GDK_KEY_KP_Add: act_term_bigger(); return TRUE;
+        case GDK_KEY_minus: case GDK_KEY_KP_Subtract: act_term_smaller(); return TRUE;
+        case GDK_KEY_0: case GDK_KEY_KP_0: act_term_reset(); return TRUE;
+        }
+    }
     gtk_widget_event(term, (GdkEvent *)e);
     return TRUE;
 }
@@ -112,6 +271,7 @@ static void act_split(void)
     GtkWidget *v = gtk_source_view_new_with_buffer(GTK_SOURCE_BUFFER(b));
     gtk_source_view_set_show_line_numbers(GTK_SOURCE_VIEW(v), TRUE);
     gtk_text_view_set_monospace(GTK_TEXT_VIEW(v), TRUE);
+    gtk_style_context_add_class(gtk_widget_get_style_context(v), "hel-text");
     split = gtk_scrolled_window_new(NULL, NULL);
     gtk_container_add(GTK_CONTAINER(split), v);
     gtk_paned_pack2(GTK_PANED(hpane), split, TRUE, FALSE);
@@ -270,6 +430,9 @@ static void act_git_diff(void)
     gtk_window_set_default_size(GTK_WINDOW(d), 700, 500);
     GtkSourceBuffer *b = gtk_source_buffer_new_with_language(gtk_source_language_manager_get_language(gtk_source_language_manager_get_default(), "diff"));
     gtk_text_buffer_set_text(GTK_TEXT_BUFFER(b), out, -1);
+    GtkSourceStyleScheme *scheme = gtk_source_style_scheme_manager_get_scheme(gtk_source_style_scheme_manager_get_default(),
+                                                                              dark_theme ? "oblivion" : "classic");
+    if (scheme) gtk_source_buffer_set_style_scheme(b, scheme);
     GtkWidget *v = gtk_source_view_new_with_buffer(b), *sc = gtk_scrolled_window_new(NULL, NULL);
     gtk_text_view_set_editable(GTK_TEXT_VIEW(v), FALSE);
     gtk_text_view_set_monospace(GTK_TEXT_VIEW(v), TRUE);
@@ -332,7 +495,11 @@ void omar_features_menu(GtkWidget *bar, GtkWindow *w, GtkAccelGroup *acc, OmarVi
     add(m, acc, _("Command Palette"), GDK_KEY_p, CS, G_CALLBACK(act_palette));
     add(m, acc, _("Go to Symbol"), GDK_KEY_m, CS, G_CALLBACK(act_symbols));
     add(m, acc, _("Terminal"), GDK_KEY_grave, C, G_CALLBACK(act_terminal));
-    add(m, acc, _("Run File"), GDK_KEY_F5, 0, G_CALLBACK(act_run));
+    add(m, acc, _("Terminal: bigger font"), GDK_KEY_equal, C | GDK_MOD1_MASK, G_CALLBACK(act_term_bigger));
+    add(m, acc, _("Terminal: smaller font"), GDK_KEY_minus, C | GDK_MOD1_MASK, G_CALLBACK(act_term_smaller));
+    add(m, acc, _("Terminal: reset font size"), GDK_KEY_0, C | GDK_MOD1_MASK, G_CALLBACK(act_term_reset));
+    add(m, acc, _("Run"), GDK_KEY_F5, 0, G_CALLBACK(act_run));
+    add(m, acc, _("Run File"), GDK_KEY_F5, GDK_SHIFT_MASK, G_CALLBACK(act_run_file));
     add(m, acc, _("Split View"), GDK_KEY_F8, 0, G_CALLBACK(act_split));
     add(m, acc, _("Mark Git Changes"), 0, 0, G_CALLBACK(act_git_marks));
     add(m, acc, _("Show Git Diff"), 0, 0, G_CALLBACK(act_git_diff));

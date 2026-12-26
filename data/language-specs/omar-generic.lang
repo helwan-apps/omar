@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<language id="omar-generic" name="Generic Code" version="2.0" section="Source">
+  <metadata><property name="line-comment-start">//</property><property name="block-comment-start">/*</property><property name="block-comment-end">*/</property></metadata>
+  <styles><style id="comment" name="Comment" map-to="def:comment"/><style id="string" name="String" map-to="def:string"/><style id="escape" name="Escape" map-to="def:special-char"/><style id="number" name="Number" map-to="def:number"/><style id="keyword" name="Keyword" map-to="def:keyword"/></styles>
+  <definitions>
+    <context id="omar-generic">
+      <include>
+        <context id="block-comment" style-ref="comment"><start>/\*</start><end>\*/</end></context>
+        <context id="line-comment" style-ref="comment" end-at-line-end="true"><start>(//|#)</start><include><context ref="def:in-comment"/></include></context>
+        <context id="string0" style-ref="string" end-at-line-end="true"><start>"</start><end>"</end><include><context id="escape0" style-ref="escape"><match>\\.</match></context></include></context>
+        <context id="number" style-ref="number"><match>\b(0[xX][0-9a-fA-F_]+|0[bB][01_]+|[0-9][0-9_]*(\.[0-9]+)?([eE][+-]?[0-9]+)?)\b</match></context>
+        <context id="keywords" style-ref="keyword"><keyword>if</keyword><keyword>else</keyword><keyword>elif</keyword><keyword>for</keyword><keyword>while</keyword><keyword>do</keyword><keyword>switch</keyword><keyword>case</keyword><keyword>break</keyword><keyword>continue</keyword><keyword>return</keyword><keyword>function</keyword><keyword>func</keyword><keyword>fn</keyword><keyword>def</keyword><keyword>class</keyword><keyword>struct</keyword><keyword>enum</keyword><keyword>import</keyword><keyword>from</keyword><keyword>include</keyword><keyword>var</keyword><keyword>let</keyword><keyword>const</keyword><keyword>true</keyword><keyword>false</keyword><keyword>null</keyword><keyword>nil</keyword></context>
+      </include>
+    </context>
+  </definitions>
+</language>

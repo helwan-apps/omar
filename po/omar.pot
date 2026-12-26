@@ -504,3 +504,213 @@ msgstr ""
 
 msgid "Korean"
 msgstr ""
+
+msgid "Terminal: bigger font"
+msgstr ""
+
+msgid "Terminal: smaller font"
+msgstr ""
+
+msgid "Terminal: reset font size"
+msgstr ""
+
+msgid "Keyboard Shortcuts"
+msgstr ""
+
+msgid "F5: save and run the file"
+msgstr ""
+
+msgid "Ctrl+`: show or hide the terminal"
+msgstr ""
+
+msgid "Ctrl+Alt+= / - / 0: terminal font size"
+msgstr ""
+
+msgid "Ctrl+Shift+C / V in the terminal: copy and paste"
+msgstr ""
+
+msgid "Ctrl+= / - / 0 in the editor: zoom"
+msgstr ""
+
+msgid "Ctrl+P: go to file"
+msgstr ""
+
+msgid "Ctrl+Shift+P: command palette"
+msgstr ""
+
+msgid "Ctrl+Shift+F: find in files"
+msgstr ""
+
+msgid "F8: split view"
+msgstr ""
+
+msgid "F5 or Ctrl+Enter: save and run the project"
+msgstr ""
+
+msgid "Shift+F5: run this file only"
+msgstr ""
+
+msgid "F12 / Alt+Left: go to definition / back"
+msgstr ""
+
+msgid "Ctrl+Shift+[ / ]: fold block / unfold all"
+msgstr ""
+
+msgid "Run"
+msgstr ""
+
+msgid "Code"
+msgstr ""
+
+msgid "Go to definition"
+msgstr ""
+
+msgid "Go back"
+msgstr ""
+
+msgid "Fold or unfold block"
+msgstr ""
+
+msgid "Fold all"
+msgstr ""
+
+msgid "Unfold all"
+msgstr ""
+
+msgid "Project run command..."
+msgstr ""
+
+msgid "Project run command"
+msgstr ""
+
+msgid "Could not save the run command."
+msgstr ""
+
+msgid "Install the language server"
+msgstr ""
+
+msgid "No language server is known for this language."
+msgstr ""
+
+msgid "No definition found."
+msgstr ""
+
+msgid "Looking for the definition..."
+msgstr ""
+
+msgid "Smart"
+msgstr ""
+
+msgid "Files and tabs"
+msgstr ""
+
+msgid "New file"
+msgstr ""
+
+msgid "Open a file"
+msgstr ""
+
+msgid "Open a folder"
+msgstr ""
+
+msgid "Save as"
+msgstr ""
+
+msgid "Save all"
+msgstr ""
+
+msgid "Reopen closed tab"
+msgstr ""
+
+msgid "Previous or next tab"
+msgstr ""
+
+msgid "Switch to tab 1 to 9"
+msgstr ""
+
+msgid "Print or save as PDF"
+msgstr ""
+
+msgid "Editing"
+msgstr ""
+
+msgid "Undo or redo"
+msgstr ""
+
+msgid "Cut, copy, paste"
+msgstr ""
+
+msgid "Select the word, then the next one"
+msgstr ""
+
+msgid "Move line"
+msgstr ""
+
+msgid "Comment or uncomment"
+msgstr ""
+
+msgid "Show suggestions"
+msgstr ""
+
+msgid "Spell checking"
+msgstr ""
+
+msgid "Search and go"
+msgstr ""
+
+msgid "Find"
+msgstr ""
+
+msgid "Find next or previous"
+msgstr ""
+
+msgid "Go to symbol"
+msgstr ""
+
+msgid "Command palette"
+msgstr ""
+
+msgid "Run the project"
+msgstr ""
+
+msgid "Run this file only"
+msgstr ""
+
+msgid "Terminal"
+msgstr ""
+
+msgid "Show or hide the terminal"
+msgstr ""
+
+msgid "Bigger terminal font"
+msgstr ""
+
+msgid "Smaller terminal font"
+msgstr ""
+
+msgid "Normal terminal font"
+msgstr ""
+
+msgid "Copy or paste in the terminal"
+msgstr ""
+
+msgid "Zoom the editor"
+msgstr ""
+
+msgid "Normal zoom"
+msgstr ""
+
+msgid "Split view"
+msgstr ""
+
+msgid "This list"
+msgstr ""
+
+msgid "The Helwan text and code editor"
+msgstr ""
+
+msgid "Distribution"
+msgstr ""
+
+msgid "Helwan Linux website"
+msgstr ""

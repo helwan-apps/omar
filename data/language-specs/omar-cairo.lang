@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<language id="omar-cairo" name="Cairo" version="2.0" section="Source">
+  <metadata><property name="globs">*.cairo</property><property name="line-comment-start">//</property></metadata>
+  <styles><style id="comment" name="Comment" map-to="def:comment"/><style id="string" name="String" map-to="def:string"/><style id="escape" name="Escape" map-to="def:special-char"/><style id="number" name="Number" map-to="def:number"/><style id="keyword" name="Keyword" map-to="def:keyword"/></styles>
+  <definitions>
+    <context id="omar-cairo">
+      <include>
+        <context id="line-comment" style-ref="comment" end-at-line-end="true"><start>//</start><include><context ref="def:in-comment"/></include></context>
+        <context id="string0" style-ref="string" end-at-line-end="true"><start>"</start><end>"</end><include><context id="escape0" style-ref="escape"><match>\\.</match></context></include></context>
+        <context id="string1" style-ref="string" end-at-line-end="true"><start>'</start><end>'</end><include><context id="escape1" style-ref="escape"><match>\\.</match></context></include></context>
+        <context id="number" style-ref="number"><match>\b(0[xX][0-9a-fA-F_]+|0[bB][01_]+|[0-9][0-9_]*(\.[0-9]+)?([eE][+-]?[0-9]+)?)\b</match></context>
+        <context id="keywords" style-ref="keyword"><keyword>fn</keyword><keyword>let</keyword><keyword>mut</keyword><keyword>const</keyword><keyword>struct</keyword><keyword>enum</keyword><keyword>trait</keyword><keyword>impl</keyword><keyword>use</keyword><keyword>mod</keyword><keyword>pub</keyword><keyword>if</keyword><keyword>else</keyword><keyword>match</keyword><keyword>loop</keyword><keyword>while</keyword><keyword>for</keyword><keyword>break</keyword><keyword>continue</keyword><keyword>return</keyword><keyword>ref</keyword><keyword>of</keyword><keyword>true</keyword><keyword>false</keyword></context>
+      </include>
+    </context>
+  </definitions>
+</language>

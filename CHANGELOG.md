@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+Light/Dark now covers the whole window, the terminal, the split view and the Git diff. Terminal font size (Tools menu,
+Ctrl +/-/0 or Ctrl+wheel in the terminal). More languages (`data/language-specs`) and many more in Run File. Help is
+at the far end of the menu bar. F5 saves and runs, also from the terminal. Terminal font size with Ctrl+Alt+=/-/0,
+copy and paste in the terminal with Ctrl+Shift+C/V, a list of keyboard shortcuts (F1).
+Code menu: go to definition (F12) and completion from language servers, folding by indentation, and F5 runs the
+project (`cargo run`, `npm start`, `make` ... or the line in `.omar-run`); Shift+F5 runs only the file.
+Ctrl+Enter runs too, and the right Alt (AltGr) works for the terminal font size.
+
 ## 0.3.0
 
 Renamed from Hel Edit to Omar (old settings and unsaved work are moved over). Encoding detection with uchardet, also in

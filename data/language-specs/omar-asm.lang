@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<language id="omar-asm" name="Assembly" version="2.0" section="Source">
+  <metadata><property name="globs">*.asm;*.s;*.S;*.nasm</property><property name="line-comment-start">;</property></metadata>
+  <styles><style id="comment" name="Comment" map-to="def:comment"/><style id="string" name="String" map-to="def:string"/><style id="escape" name="Escape" map-to="def:special-char"/><style id="number" name="Number" map-to="def:number"/><style id="keyword" name="Keyword" map-to="def:keyword"/></styles>
+  <default-regex-options case-sensitive="false"/>
+  <definitions>
+    <context id="omar-asm">
+      <include>
+        <context id="line-comment" style-ref="comment" end-at-line-end="true"><start>;</start><include><context ref="def:in-comment"/></include></context>
+        <context id="string0" style-ref="string" end-at-line-end="true"><start>"</start><end>"</end><include><context id="escape0" style-ref="escape"><match>\\.</match></context></include></context>
+        <context id="string1" style-ref="string" end-at-line-end="true"><start>'</start><end>'</end><include><context id="escape1" style-ref="escape"><match>\\.</match></context></include></context>
+        <context id="number" style-ref="number"><match>\b(0[xX][0-9a-fA-F_]+|0[bB][01_]+|[0-9][0-9_]*(\.[0-9]+)?([eE][+-]?[0-9]+)?)\b</match></context>
+        <context id="keywords" style-ref="keyword"><keyword>mov</keyword><keyword>movzx</keyword><keyword>lea</keyword><keyword>push</keyword><keyword>pop</keyword><keyword>add</keyword><keyword>sub</keyword><keyword>mul</keyword><keyword>imul</keyword><keyword>div</keyword><keyword>idiv</keyword><keyword>inc</keyword><keyword>dec</keyword><keyword>and</keyword><keyword>or</keyword><keyword>xor</keyword><keyword>not</keyword><keyword>shl</keyword><keyword>shr</keyword><keyword>cmp</keyword><keyword>test</keyword><keyword>jmp</keyword><keyword>je</keyword><keyword>jne</keyword><keyword>jz</keyword><keyword>jnz</keyword><keyword>jg</keyword><keyword>jl</keyword><keyword>jge</keyword><keyword>jle</keyword><keyword>ja</keyword><keyword>jb</keyword><keyword>call</keyword><keyword>ret</keyword><keyword>int</keyword><keyword>syscall</keyword><keyword>nop</keyword><keyword>section</keyword><keyword>global</keyword><keyword>extern</keyword><keyword>db</keyword><keyword>dw</keyword><keyword>dd</keyword><keyword>dq</keyword><keyword>resb</keyword><keyword>resw</keyword><keyword>resd</keyword><keyword>resq</keyword><keyword>equ</keyword><keyword>rax</keyword><keyword>rbx</keyword><keyword>rcx</keyword><keyword>rdx</keyword><keyword>rsi</keyword><keyword>rdi</keyword><keyword>rsp</keyword><keyword>rbp</keyword><keyword>eax</keyword><keyword>ebx</keyword><keyword>ecx</keyword><keyword>edx</keyword><keyword>esi</keyword><keyword>edi</keyword><keyword>esp</keyword><keyword>ebp</keyword></context>
+      </include>
+    </context>
+  </definitions>
+</language>

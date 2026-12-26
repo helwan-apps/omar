@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<language id="omar-crystal" name="Crystal" version="2.0" section="Source">
+  <metadata><property name="globs">*.cr</property><property name="line-comment-start">#</property></metadata>
+  <styles><style id="comment" name="Comment" map-to="def:comment"/><style id="string" name="String" map-to="def:string"/><style id="escape" name="Escape" map-to="def:special-char"/><style id="number" name="Number" map-to="def:number"/><style id="keyword" name="Keyword" map-to="def:keyword"/></styles>
+  <definitions>
+    <context id="omar-crystal">
+      <include>
+        <context id="line-comment" style-ref="comment" end-at-line-end="true"><start>#</start><include><context ref="def:in-comment"/></include></context>
+        <context id="string0" style-ref="string" end-at-line-end="true"><start>"</start><end>"</end><include><context id="escape0" style-ref="escape"><match>\\.</match></context></include></context>
+        <context id="string1" style-ref="string" end-at-line-end="true"><start>'</start><end>'</end><include><context id="escape1" style-ref="escape"><match>\\.</match></context></include></context>
+        <context id="number" style-ref="number"><match>\b(0[xX][0-9a-fA-F_]+|0[bB][01_]+|[0-9][0-9_]*(\.[0-9]+)?([eE][+-]?[0-9]+)?)\b</match></context>
+        <context id="keywords" style-ref="keyword"><keyword>def</keyword><keyword>end</keyword><keyword>class</keyword><keyword>module</keyword><keyword>struct</keyword><keyword>enum</keyword><keyword>lib</keyword><keyword>fun</keyword><keyword>macro</keyword><keyword>if</keyword><keyword>elsif</keyword><keyword>else</keyword><keyword>unless</keyword><keyword>case</keyword><keyword>when</keyword><keyword>while</keyword><keyword>until</keyword><keyword>for</keyword><keyword>in</keyword><keyword>do</keyword><keyword>begin</keyword><keyword>rescue</keyword><keyword>ensure</keyword><keyword>return</keyword><keyword>yield</keyword><keyword>require</keyword><keyword>include</keyword><keyword>extend</keyword><keyword>self</keyword><keyword>super</keyword><keyword>nil</keyword><keyword>true</keyword><keyword>false</keyword><keyword>property</keyword><keyword>getter</keyword><keyword>setter</keyword></context>
+      </include>
+    </context>
+  </definitions>
+</language>

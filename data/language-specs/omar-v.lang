@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<language id="omar-v" name="V" version="2.0" section="Source">
+  <metadata><property name="globs">*.vsh;*.vv</property><property name="line-comment-start">//</property><property name="block-comment-start">/*</property><property name="block-comment-end">*/</property></metadata>
+  <styles><style id="comment" name="Comment" map-to="def:comment"/><style id="string" name="String" map-to="def:string"/><style id="escape" name="Escape" map-to="def:special-char"/><style id="number" name="Number" map-to="def:number"/><style id="keyword" name="Keyword" map-to="def:keyword"/></styles>
+  <definitions>
+    <context id="omar-v">
+      <include>
+        <context id="block-comment" style-ref="comment"><start>/\*</start><end>\*/</end></context>
+        <context id="line-comment" style-ref="comment" end-at-line-end="true"><start>//</start><include><context ref="def:in-comment"/></include></context>
+        <context id="string0" style-ref="string" end-at-line-end="true"><start>"</start><end>"</end><include><context id="escape0" style-ref="escape"><match>\\.</match></context></include></context>
+        <context id="string1" style-ref="string" end-at-line-end="true"><start>'</start><end>'</end><include><context id="escape1" style-ref="escape"><match>\\.</match></context></include></context>
+        <context id="number" style-ref="number"><match>\b(0[xX][0-9a-fA-F_]+|0[bB][01_]+|[0-9][0-9_]*(\.[0-9]+)?([eE][+-]?[0-9]+)?)\b</match></context>
+        <context id="keywords" style-ref="keyword"><keyword>fn</keyword><keyword>mut</keyword><keyword>pub</keyword><keyword>struct</keyword><keyword>enum</keyword><keyword>interface</keyword><keyword>type</keyword><keyword>const</keyword><keyword>module</keyword><keyword>import</keyword><keyword>if</keyword><keyword>else</keyword><keyword>for</keyword><keyword>in</keyword><keyword>match</keyword><keyword>return</keyword><keyword>defer</keyword><keyword>go</keyword><keyword>spawn</keyword><keyword>or</keyword><keyword>unsafe</keyword><keyword>shared</keyword><keyword>lock</keyword><keyword>assert</keyword><keyword>true</keyword><keyword>false</keyword><keyword>none</keyword></context>
+      </include>
+    </context>
+  </definitions>
+</language>

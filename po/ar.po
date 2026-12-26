@@ -514,3 +514,213 @@ msgstr "صيني تقليدي"
 
 msgid "Korean"
 msgstr "كوري"
+
+msgid "Terminal: bigger font"
+msgstr "الترمينال: تكبير الخط"
+
+msgid "Terminal: smaller font"
+msgstr "الترمينال: تصغير الخط"
+
+msgid "Terminal: reset font size"
+msgstr "الترمينال: الحجم الافتراضي للخط"
+
+msgid "Keyboard Shortcuts"
+msgstr "اختصارات لوحة المفاتيح"
+
+msgid "F5: save and run the file"
+msgstr "F5: حفظ الملف وتشغيله"
+
+msgid "Ctrl+`: show or hide the terminal"
+msgstr "Ctrl+`: إظهار الترمينال أو إخفاؤه"
+
+msgid "Ctrl+Alt+= / - / 0: terminal font size"
+msgstr "Ctrl+Alt+= / - / 0: حجم خط الترمينال"
+
+msgid "Ctrl+Shift+C / V in the terminal: copy and paste"
+msgstr "Ctrl+Shift+C / V في الترمينال: نسخ ولصق"
+
+msgid "Ctrl+= / - / 0 in the editor: zoom"
+msgstr "Ctrl+= / - / 0 في المحرر: التكبير"
+
+msgid "Ctrl+P: go to file"
+msgstr "Ctrl+P: الانتقال إلى ملف"
+
+msgid "Ctrl+Shift+P: command palette"
+msgstr "Ctrl+Shift+P: لوحة الأوامر"
+
+msgid "Ctrl+Shift+F: find in files"
+msgstr "Ctrl+Shift+F: البحث في الملفات"
+
+msgid "F8: split view"
+msgstr "F8: تقسيم العرض"
+
+msgid "F5 or Ctrl+Enter: save and run the project"
+msgstr "F5 أو Ctrl+Enter: حفظ المشروع وتشغيله"
+
+msgid "Shift+F5: run this file only"
+msgstr "Shift+F5: تشغيل هذا الملف فقط"
+
+msgid "F12 / Alt+Left: go to definition / back"
+msgstr "F12 / Alt+Left: الانتقال إلى التعريف / رجوع"
+
+msgid "Ctrl+Shift+[ / ]: fold block / unfold all"
+msgstr "Ctrl+Shift+[ / ]: طي الكتلة / فتح الكل"
+
+msgid "Run"
+msgstr "تشغيل"
+
+msgid "Code"
+msgstr "الكود"
+
+msgid "Go to definition"
+msgstr "الانتقال إلى التعريف"
+
+msgid "Go back"
+msgstr "رجوع"
+
+msgid "Fold or unfold block"
+msgstr "طي الكتلة أو فتحها"
+
+msgid "Fold all"
+msgstr "طي الكل"
+
+msgid "Unfold all"
+msgstr "فتح الكل"
+
+msgid "Project run command..."
+msgstr "أمر تشغيل المشروع..."
+
+msgid "Project run command"
+msgstr "أمر تشغيل المشروع"
+
+msgid "Could not save the run command."
+msgstr "تعذر حفظ أمر التشغيل."
+
+msgid "Install the language server"
+msgstr "ثبّت خادم اللغة"
+
+msgid "No language server is known for this language."
+msgstr "لا يوجد خادم لغة معروف لهذه اللغة."
+
+msgid "No definition found."
+msgstr "لم يُعثر على تعريف."
+
+msgid "Looking for the definition..."
+msgstr "جارٍ البحث عن التعريف..."
+
+msgid "Smart"
+msgstr "ذكي"
+
+msgid "Files and tabs"
+msgstr "الملفات والتبويبات"
+
+msgid "New file"
+msgstr "ملف جديد"
+
+msgid "Open a file"
+msgstr "فتح ملف"
+
+msgid "Open a folder"
+msgstr "فتح مجلد"
+
+msgid "Save as"
+msgstr "حفظ باسم"
+
+msgid "Save all"
+msgstr "حفظ الكل"
+
+msgid "Reopen closed tab"
+msgstr "إعادة فتح تبويب مغلق"
+
+msgid "Previous or next tab"
+msgstr "التبويب السابق أو التالي"
+
+msgid "Switch to tab 1 to 9"
+msgstr "الانتقال إلى التبويب 1 إلى 9"
+
+msgid "Print or save as PDF"
+msgstr "طباعة أو حفظ PDF"
+
+msgid "Editing"
+msgstr "التحرير"
+
+msgid "Undo or redo"
+msgstr "تراجع أو إعادة"
+
+msgid "Cut, copy, paste"
+msgstr "قص ونسخ ولصق"
+
+msgid "Select the word, then the next one"
+msgstr "تحديد الكلمة ثم التالية"
+
+msgid "Move line"
+msgstr "تحريك السطر"
+
+msgid "Comment or uncomment"
+msgstr "تعليق أو إلغاء التعليق"
+
+msgid "Show suggestions"
+msgstr "إظهار الاقتراحات"
+
+msgid "Spell checking"
+msgstr "التدقيق الإملائي"
+
+msgid "Search and go"
+msgstr "البحث والانتقال"
+
+msgid "Find"
+msgstr "بحث"
+
+msgid "Find next or previous"
+msgstr "البحث عن التالي أو السابق"
+
+msgid "Go to symbol"
+msgstr "الانتقال إلى رمز"
+
+msgid "Command palette"
+msgstr "لوحة الأوامر"
+
+msgid "Run the project"
+msgstr "تشغيل المشروع"
+
+msgid "Run this file only"
+msgstr "تشغيل هذا الملف فقط"
+
+msgid "Terminal"
+msgstr "الترمينال"
+
+msgid "Show or hide the terminal"
+msgstr "إظهار الترمينال أو إخفاؤه"
+
+msgid "Bigger terminal font"
+msgstr "تكبير خط الترمينال"
+
+msgid "Smaller terminal font"
+msgstr "تصغير خط الترمينال"
+
+msgid "Normal terminal font"
+msgstr "الحجم العادي لخط الترمينال"
+
+msgid "Copy or paste in the terminal"
+msgstr "نسخ أو لصق في الترمينال"
+
+msgid "Zoom the editor"
+msgstr "تكبير المحرر وتصغيره"
+
+msgid "Normal zoom"
+msgstr "التكبير العادي"
+
+msgid "Split view"
+msgstr "تقسيم العرض"
+
+msgid "This list"
+msgstr "هذه القائمة"
+
+msgid "The Helwan text and code editor"
+msgstr "محرر النصوص والأكواد من حلوان"
+
+msgid "Distribution"
+msgstr "التوزيعة"
+
+msgid "Helwan Linux website"
+msgstr "موقع Helwan Linux"

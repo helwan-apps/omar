@@ -51,6 +51,8 @@ omar [FILE[:LINE] | FOLDER]...        omar +LINE FILE
 
 Settings are in `~/.config/omar/settings.ini`.
 
+To add a language, put its GtkSourceView `.lang` file in `~/.config/omar/language-specs/`.
+
 ## Build and test
 
 ```

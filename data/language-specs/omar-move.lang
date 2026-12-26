@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<language id="omar-move" name="Move" version="2.0" section="Source">
+  <metadata><property name="globs">*.move</property><property name="line-comment-start">//</property><property name="block-comment-start">/*</property><property name="block-comment-end">*/</property></metadata>
+  <styles><style id="comment" name="Comment" map-to="def:comment"/><style id="string" name="String" map-to="def:string"/><style id="escape" name="Escape" map-to="def:special-char"/><style id="number" name="Number" map-to="def:number"/><style id="keyword" name="Keyword" map-to="def:keyword"/></styles>
+  <definitions>
+    <context id="omar-move">
+      <include>
+        <context id="block-comment" style-ref="comment"><start>/\*</start><end>\*/</end></context>
+        <context id="line-comment" style-ref="comment" end-at-line-end="true"><start>//</start><include><context ref="def:in-comment"/></include></context>
+        <context id="string0" style-ref="string" end-at-line-end="true"><start>"</start><end>"</end><include><context id="escape0" style-ref="escape"><match>\\.</match></context></include></context>
+        <context id="number" style-ref="number"><match>\b(0[xX][0-9a-fA-F_]+|0[bB][01_]+|[0-9][0-9_]*(\.[0-9]+)?([eE][+-]?[0-9]+)?)\b</match></context>
+        <context id="keywords" style-ref="keyword"><keyword>module</keyword><keyword>script</keyword><keyword>fun</keyword><keyword>public</keyword><keyword>entry</keyword><keyword>struct</keyword><keyword>has</keyword><keyword>key</keyword><keyword>store</keyword><keyword>copy</keyword><keyword>drop</keyword><keyword>let</keyword><keyword>mut</keyword><keyword>const</keyword><keyword>use</keyword><keyword>if</keyword><keyword>else</keyword><keyword>while</keyword><keyword>loop</keyword><keyword>break</keyword><keyword>continue</keyword><keyword>return</keyword><keyword>abort</keyword><keyword>assert</keyword><keyword>friend</keyword><keyword>native</keyword><keyword>true</keyword><keyword>false</keyword></context>
+      </include>
+    </context>
+  </definitions>
+</language>

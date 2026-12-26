@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<language id="omar-clojure" name="Clojure" version="2.0" section="Source">
+  <metadata><property name="globs">*.clj;*.cljs;*.cljc;*.edn</property><property name="line-comment-start">;</property></metadata>
+  <styles><style id="comment" name="Comment" map-to="def:comment"/><style id="string" name="String" map-to="def:string"/><style id="escape" name="Escape" map-to="def:special-char"/><style id="number" name="Number" map-to="def:number"/><style id="keyword" name="Keyword" map-to="def:keyword"/></styles>
+  <definitions>
+    <context id="omar-clojure">
+      <include>
+        <context id="line-comment" style-ref="comment" end-at-line-end="true"><start>;</start><include><context ref="def:in-comment"/></include></context>
+        <context id="string0" style-ref="string" end-at-line-end="true"><start>"</start><end>"</end><include><context id="escape0" style-ref="escape"><match>\\.</match></context></include></context>
+        <context id="number" style-ref="number"><match>\b(0[xX][0-9a-fA-F_]+|0[bB][01_]+|[0-9][0-9_]*(\.[0-9]+)?([eE][+-]?[0-9]+)?)\b</match></context>
+        <context id="keywords" style-ref="keyword"><keyword>def</keyword><keyword>defn</keyword><keyword>defmacro</keyword><keyword>fn</keyword><keyword>let</keyword><keyword>loop</keyword><keyword>recur</keyword><keyword>if</keyword><keyword>when</keyword><keyword>cond</keyword><keyword>case</keyword><keyword>do</keyword><keyword>ns</keyword><keyword>require</keyword><keyword>import</keyword><keyword>quote</keyword><keyword>try</keyword><keyword>catch</keyword><keyword>finally</keyword><keyword>throw</keyword><keyword>nil</keyword><keyword>true</keyword><keyword>false</keyword></context>
+      </include>
+    </context>
+  </definitions>
+</language>

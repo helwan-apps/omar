@@ -15,6 +15,8 @@
 #include "core.h"
 #include "encoding.h"
 #include "features.h"
+#include "ide.h"
+#include "lsp.h"
 #include <glib/gi18n.h>
 #include <locale.h>
 
@@ -191,7 +193,34 @@ static void for_each_doc(void (*fn)(Doc *))
     }
 }
 
-static void apply_all(void) { apply_css(); for_each_doc(apply_view); }
+static char *system_theme;      /* the GTK theme the desktop gave us */
+
+static gboolean system_is_dark(void)
+{
+    gboolean prefer = FALSE;
+    char *name = NULL;
+    g_object_get(gtk_settings_get_default(), "gtk-application-prefer-dark-theme", &prefer, "gtk-theme-name", &name, NULL);
+    char *low = name ? g_ascii_strdown(name, -1) : NULL;
+    gboolean dark = prefer || (low && g_str_has_suffix(low, "-dark"));
+    g_free(low);
+    g_free(name);
+    return dark;
+}
+
+/* The theme covers the whole window (menus, sidebar, tabs, dialogs, terminal), not only the text. */
+static void apply_theme(void)
+{
+    GtkSettings *s = gtk_settings_get_default();
+    if (!system_theme) g_object_get(s, "gtk-theme-name", &system_theme, NULL);
+    char *name = g_strdup(system_theme);
+    gsize n = name ? strlen(name) : 0;
+    if (!A.dark && n > 5 && !g_ascii_strcasecmp(name + n - 5, "-dark")) name[n - 5] = '\0';   /* "Light" on a dark desktop */
+    g_object_set(s, "gtk-theme-name", name, "gtk-application-prefer-dark-theme", A.dark, NULL);
+    g_free(name);
+    omar_features_apply(A.dark);
+}
+
+static void apply_all(void) { apply_theme(); apply_css(); for_each_doc(apply_view); }
 
 /* ------------------------------------------------------------------ completion: words from every open tab ---- */
 
@@ -214,7 +243,7 @@ static void words_rebuild(void)
         gtk_text_buffer_get_start_iter(GTK_TEXT_BUFFER(d->buf), &s);
         e = s;
         gtk_text_iter_forward_chars(&e, 1000000);   /* a very big file: its first million characters */
-        char *t = gtk_text_buffer_get_text(GTK_TEXT_BUFFER(d->buf), &s, &e, FALSE);
+        char *t = gtk_text_buffer_get_text(GTK_TEXT_BUFFER(d->buf), &s, &e, TRUE);
         const char *p = t, *ws = NULL;
         glong len = 0;
         for (;; p = g_utf8_next_char(p)) {
@@ -450,6 +479,7 @@ static void bar_show(Doc *d, GtkMessageType type, const char *kind, const char *
 
 static Doc *cur_doc(void)
 {
+    if (!A.notebook) return NULL;   /* the window is closing */
     int i = gtk_notebook_get_current_page(GTK_NOTEBOOK(A.notebook));
     if (i < 0) return NULL;
     return g_object_get_data(G_OBJECT(gtk_notebook_get_nth_page(GTK_NOTEBOOK(A.notebook), i)), "doc");
@@ -501,6 +531,41 @@ static void update_status(void)
     gtk_button_set_label(GTK_BUTTON(A.st_lang), l ? gtk_source_language_get_name(l) : _("Plain Text"));
 }
 
+/* Omar's own definitions ("omar-*") fill the gaps; where GtkSourceView has the same language, its own wins. */
+static GtkSourceLanguage *lang_system_twin(GtkSourceLanguageManager *lm, GtkSourceLanguage *mine)
+{
+    if (!g_str_has_prefix(gtk_source_language_get_id(mine), "omar-")) return NULL;
+    for (const gchar *const *id = gtk_source_language_manager_get_language_ids(lm); id && *id; id++) {
+        if (g_str_has_prefix(*id, "omar-")) continue;
+        GtkSourceLanguage *l = gtk_source_language_manager_get_language(lm, *id);
+        if (l && !g_ascii_strcasecmp(gtk_source_language_get_name(l), gtk_source_language_get_name(mine))) return l;
+    }
+    return NULL;
+}
+
+/* Must run before the language manager is first used. Order: the user's own, the system's, Omar's. */
+static void lang_paths_init(void)
+{
+    GtkSourceLanguageManager *lm = gtk_source_language_manager_get_default();
+    GPtrArray *dirs = g_ptr_array_new_with_free_func(g_free);
+    char *cd = hel_config_dir();
+    g_ptr_array_add(dirs, g_build_filename(cd, "language-specs", NULL));
+    g_free(cd);
+    for (const gchar *const *p = gtk_source_language_manager_get_search_path(lm); p && *p; p++)
+        g_ptr_array_add(dirs, g_strdup(*p));
+    char *exe = g_file_read_link("/proc/self/exe", NULL);
+    if (exe) {   /* running from the build folder */
+        char *here = g_path_get_dirname(exe);
+        g_ptr_array_add(dirs, g_build_filename(here, "data", "language-specs", NULL));
+        g_free(here);
+        g_free(exe);
+    }
+    g_ptr_array_add(dirs, g_strdup(OMAR_LANGDIR));
+    g_ptr_array_add(dirs, NULL);
+    gtk_source_language_manager_set_search_path(lm, (gchar **)dirs->pdata);
+    g_ptr_array_free(dirs, TRUE);
+}
+
 static void doc_guess_language(Doc *d)
 {
     GtkSourceLanguageManager *lm = gtk_source_language_manager_get_default();
@@ -515,13 +580,15 @@ static void doc_guess_language(Doc *d)
         for (int i = 0; known[i].name; i++)
             if (!strcmp(name, known[i].name)) l = gtk_source_language_manager_get_language(lm, known[i].id);
         if (!l && g_str_has_suffix(name, ".install")) l = gtk_source_language_manager_get_language(lm, "sh");
+        if (!l && (g_str_has_suffix(name, ".vue") || g_str_has_suffix(name, ".svelte") || g_str_has_suffix(name, ".astro")))
+            l = gtk_source_language_manager_get_language(lm, "html");
     }
     if (!l) {   /* a script: look at the "#!" line */
         GtkTextIter s, e;
         gtk_text_buffer_get_start_iter(GTK_TEXT_BUFFER(d->buf), &s);
         e = s;
         gtk_text_iter_forward_to_line_end(&e);
-        char *first = gtk_text_buffer_get_text(GTK_TEXT_BUFFER(d->buf), &s, &e, FALSE);
+        char *first = gtk_text_buffer_get_text(GTK_TEXT_BUFFER(d->buf), &s, &e, TRUE);
         if (g_str_has_prefix(first, "#!")) {
             const char *id = strstr(first, "python") ? "python3" : strstr(first, "bash") || strstr(first, "/sh") ? "sh" : strstr(first, "perl") ? "perl" : strstr(first, "ruby") ? "ruby" : NULL;
             if (id) l = gtk_source_language_manager_get_language(lm, id);
@@ -531,6 +598,10 @@ static void doc_guess_language(Doc *d)
     if (l && !g_strcmp0(gtk_source_language_get_id(l), "python")) {   /* *.py means Python 3 today */
         GtkSourceLanguage *p3 = gtk_source_language_manager_get_language(lm, "python3");
         if (p3) l = p3;
+    }
+    if (l) {
+        GtkSourceLanguage *twin = lang_system_twin(lm, l);
+        if (twin) l = twin;
     }
     gtk_source_buffer_set_language(d->buf, l);
     g_free(name);
@@ -578,6 +649,7 @@ static Doc *doc_new(void)
     gtk_drag_dest_add_uri_targets(GTK_WIDGET(d->view));
     g_signal_connect(d->view, "drag-data-received", G_CALLBACK(on_drop), NULL);
     d->search = gtk_source_search_context_new(d->buf, A.ss);
+    omar_ide_attach(d->view, d->file);
     gtk_source_search_context_set_highlight(d->search, FALSE);
     g_signal_connect(d->search, "notify::occurrences-count", G_CALLBACK(on_count_changed), NULL);
     g_signal_connect(d->buf, "mark-set", G_CALLBACK(on_mark_set), NULL);
@@ -1025,6 +1097,9 @@ static gboolean on_focus_in(GtkWidget *w, GdkEvent *e, gpointer u)
     return FALSE;
 }
 
+/* an idle callback must say "do not run me again" */
+static gboolean update_status_idle(gpointer u) { (void)u; update_status(); return G_SOURCE_REMOVE; }
+
 static void on_switch_page(GtkNotebook *nb, GtkWidget *page, guint n, gpointer u)
 {
     (void)nb; (void)n; (void)u;
@@ -1034,7 +1109,7 @@ static void on_switch_page(GtkNotebook *nb, GtkWidget *page, guint n, gpointer u
     char *nm = doc_name(d), *t = g_strdup_printf("%s%s - Omar", doc_modified(d) ? "\xE2\x97\x8F " : "", nm);
     gtk_window_set_title(GTK_WINDOW(A.win), t);
     g_free(nm); g_free(t);
-    g_idle_add((GSourceFunc)(void *)update_status, NULL);
+    g_idle_add(update_status_idle, NULL);
     doc_check_external(d);
 }
 
@@ -1164,7 +1239,7 @@ static void find_show(gboolean replace)
     GtkTextIter s, e;
     if (gtk_text_buffer_get_selection_bounds(GTK_TEXT_BUFFER(d->buf), &s, &e) && gtk_text_iter_get_line(&s) == gtk_text_iter_get_line(&e)
         && gtk_text_iter_get_offset(&e) - gtk_text_iter_get_offset(&s) < 200) {
-        char *sel = gtk_text_buffer_get_text(GTK_TEXT_BUFFER(d->buf), &s, &e, FALSE);
+        char *sel = gtk_text_buffer_get_text(GTK_TEXT_BUFFER(d->buf), &s, &e, TRUE);
         gtk_entry_set_text(GTK_ENTRY(A.find_entry), sel);
         g_free(sel);
     }
@@ -1364,6 +1439,7 @@ ACT(act_font)
         if (fd && pango_font_description_get_size(fd) > 0) A.font_pt = pango_font_description_get_size(fd) / PANGO_SCALE;
         apply_css();
         cfg_save();
+        omar_features_apply(A.dark);
     }
     gtk_widget_destroy(dlg);
 END
@@ -1530,7 +1606,7 @@ static void on_lang_click(GtkButton *b, gpointer u)
     GList *langs = NULL;
     for (const gchar *const *id = gtk_source_language_manager_get_language_ids(lm); id && *id; id++) {
         GtkSourceLanguage *l = gtk_source_language_manager_get_language(lm, *id);
-        if (l && !gtk_source_language_get_hidden(l)) langs = g_list_prepend(langs, l);
+        if (l && !gtk_source_language_get_hidden(l) && !lang_system_twin(lm, l)) langs = g_list_prepend(langs, l);
     }
     langs = g_list_sort(langs, lang_cmp);
     for (GList *k = langs; k; k = k->next) {
@@ -1723,7 +1799,7 @@ ACT(act_next_occ)
         gtk_text_buffer_select_range(tb, &e, &s);
         return;
     }
-    char *t = gtk_text_buffer_get_text(tb, &s, &e, FALSE);
+    char *t = gtk_text_buffer_get_text(tb, &s, &e, TRUE);
     GtkTextIter from = e;
     gboolean found = gtk_text_iter_forward_search(&from, t, 0, &ms, &me, NULL);
     if (!found) { gtk_text_buffer_get_start_iter(tb, &from); found = gtk_text_iter_forward_search(&from, t, 0, &ms, &me, NULL); }
@@ -2108,7 +2184,7 @@ static void grep_start(const char *query, gboolean cs, gboolean rx, gboolean ara
 ACT(act_find_in_files)
     GtkTextIter s, e;
     char *pre = NULL;
-    if (gtk_text_buffer_get_selection_bounds(GTK_TEXT_BUFFER(d->buf), &s, &e) && gtk_text_iter_get_line(&s) == gtk_text_iter_get_line(&e)) pre = gtk_text_buffer_get_text(GTK_TEXT_BUFFER(d->buf), &s, &e, FALSE);
+    if (gtk_text_buffer_get_selection_bounds(GTK_TEXT_BUFFER(d->buf), &s, &e) && gtk_text_iter_get_line(&s) == gtk_text_iter_get_line(&e)) pre = gtk_text_buffer_get_text(GTK_TEXT_BUFFER(d->buf), &s, &e, TRUE);
     char *base = search_base();
     char *title = g_strdup_printf("%s - %s", _("Find in files"), base);
     GtkWidget *dlg = gtk_dialog_new_with_buttons(title, GTK_WINDOW(A.win), GTK_DIALOG_MODAL, _("Cancel"), GTK_RESPONSE_CANCEL, _("Search"), GTK_RESPONSE_ACCEPT, NULL);
@@ -2282,8 +2358,13 @@ static void sep(GtkWidget *m) { gtk_menu_shell_append(GTK_MENU_SHELL(m), gtk_sep
 static void act_about(GtkMenuItem *m, gpointer u)
 {
     (void)m; (void)u;
+    static const char *authors[] = { "Saeed Badreldin (sma Coding Channel)", "helwanlinux@gmail.com", NULL };
+    char *comments = g_strdup_printf("%s\n%s: Helwan Linux\n%s\nGTK %u.%u.%u", _("The Helwan text and code editor"), _("Distribution"),
+                                     "https://github.com/helwan-linux", gtk_get_major_version(), gtk_get_minor_version(), gtk_get_micro_version());
     gtk_show_about_dialog(GTK_WINDOW(A.win), "program-name", "Omar", "version", VERSION, "logo-icon-name", "accessories-text-editor",
-                          "comments", _("The Helwan text editor"), NULL);
+                          "comments", comments, "authors", authors, "website", "https://helwan-linux.github.io/helwanlinux/",
+                          "website-label", _("Helwan Linux website"), NULL);
+    g_free(comments);
 }
 
 #define C GDK_CONTROL_MASK
@@ -2383,9 +2464,109 @@ static GtkWidget *build_menus(void)
     mi(m, _("Next tab"), GDK_KEY_Page_Down, C, G_CALLBACK(act_next_tab), NULL);
     mi(m, _("Previous tab"), GDK_KEY_Page_Up, C, G_CALLBACK(act_prev_tab), NULL);
 
-    m = sub(bar, _("Help"));
-    mi(m, _("About Omar"), 0, 0, G_CALLBACK(act_about), NULL);
     return bar;
+}
+
+static const struct { const char *keys, *what; } SHORTCUTS[] = {   /* keys NULL: a heading */
+    { NULL, N_("Files and tabs") },
+    { "Ctrl+N", N_("New file") },
+    { "Ctrl+O", N_("Open a file") },
+    { "Ctrl+Shift+O", N_("Open a folder") },
+    { "Ctrl+S", N_("Save") },
+    { "Ctrl+Shift+S", N_("Save as") },
+    { "Ctrl+Alt+S", N_("Save all") },
+    { "Ctrl+W", N_("Close tab") },
+    { "Ctrl+Shift+T", N_("Reopen closed tab") },
+    { "Ctrl+PageUp / PageDown", N_("Previous or next tab") },
+    { "Alt+1 ... Alt+9", N_("Switch to tab 1 to 9") },
+    { "Ctrl+Alt+P", N_("Print or save as PDF") },
+    { "Ctrl+Q", N_("Quit") },
+    { NULL, N_("Editing") },
+    { "Ctrl+Z / Ctrl+Y", N_("Undo or redo") },
+    { "Ctrl+X / C / V", N_("Cut, copy, paste") },
+    { "Ctrl+A", N_("Select all") },
+    { "Ctrl+D", N_("Select the word, then the next one") },
+    { "Ctrl+Shift+D", N_("Duplicate line") },
+    { "Ctrl+Shift+K", N_("Delete line") },
+    { "Alt+Up / Down", N_("Move line") },
+    { "Ctrl+J", N_("Join lines") },
+    { "Ctrl+/", N_("Comment or uncomment") },
+    { "Ctrl+Space", N_("Show suggestions") },
+    { "F7", N_("Spell checking") },
+    { NULL, N_("Search and go") },
+    { "Ctrl+F", N_("Find") },
+    { "Ctrl+H", N_("Replace") },
+    { "F3 / Shift+F3", N_("Find next or previous") },
+    { "Ctrl+P", N_("Go to file") },
+    { "Ctrl+Shift+F", N_("Find in files") },
+    { "Ctrl+G", N_("Go to line") },
+    { "Ctrl+Shift+M", N_("Go to symbol") },
+    { "Ctrl+Shift+P", N_("Command palette") },
+    { NULL, N_("Code") },
+    { "F5 or Ctrl+Enter", N_("Run the project") },
+    { "Shift+F5 or Ctrl+Shift+Enter", N_("Run this file only") },
+    { "F12", N_("Go to definition") },
+    { "Alt+Left", N_("Go back") },
+    { "Ctrl+Shift+[", N_("Fold or unfold block") },
+    { "Ctrl+Alt+[", N_("Fold all") },
+    { "Ctrl+Shift+]", N_("Unfold all") },
+    { NULL, N_("Terminal") },
+    { "Ctrl+`", N_("Show or hide the terminal") },
+    { "Ctrl+Alt+=", N_("Bigger terminal font") },
+    { "Ctrl+Alt+-", N_("Smaller terminal font") },
+    { "Ctrl+Alt+0", N_("Normal terminal font") },
+    { "Ctrl+Shift+C / V", N_("Copy or paste in the terminal") },
+    { NULL, N_("View") },
+    { "Ctrl+= / Ctrl+-", N_("Zoom the editor") },
+    { "Ctrl+0", N_("Normal zoom") },
+    { "F8", N_("Split view") },
+    { "F9", N_("Sidebar") },
+    { "F1", N_("This list") },
+};
+
+static void act_shortcuts(GtkMenuItem *item, gpointer u)
+{
+    (void)item; (void)u;
+    GtkWidget *d = gtk_dialog_new_with_buttons(_("Keyboard Shortcuts"), GTK_WINDOW(A.win), GTK_DIALOG_MODAL, _("Close"), GTK_RESPONSE_CLOSE, NULL);
+    gtk_window_set_default_size(GTK_WINDOW(d), 560, 520);
+    GtkWidget *grid = gtk_grid_new(), *sc = gtk_scrolled_window_new(NULL, NULL);
+    gtk_grid_set_column_spacing(GTK_GRID(grid), 24);
+    gtk_grid_set_row_spacing(GTK_GRID(grid), 6);
+    gtk_container_set_border_width(GTK_CONTAINER(grid), 16);
+    for (int i = 0; i < (int)G_N_ELEMENTS(SHORTCUTS); i++) {
+        GtkWidget *what = gtk_label_new(NULL);
+        gtk_widget_set_halign(what, GTK_ALIGN_START);
+        if (!SHORTCUTS[i].keys) {
+            char *m = g_markup_printf_escaped("<b>%s</b>", _(SHORTCUTS[i].what));
+            gtk_label_set_markup(GTK_LABEL(what), m);
+            g_free(m);
+            gtk_widget_set_margin_top(what, 10);
+            gtk_grid_attach(GTK_GRID(grid), what, 0, i, 2, 1);
+            continue;
+        }
+        GtkWidget *keys = gtk_label_new(SHORTCUTS[i].keys);
+        gtk_widget_set_halign(keys, GTK_ALIGN_START);
+        gtk_widget_set_direction(keys, GTK_TEXT_DIR_LTR);
+        gtk_label_set_text(GTK_LABEL(what), _(SHORTCUTS[i].what));
+        gtk_grid_attach(GTK_GRID(grid), what, 0, i, 1, 1);
+        gtk_grid_attach(GTK_GRID(grid), keys, 1, i, 1, 1);
+    }
+    gtk_container_add(GTK_CONTAINER(sc), grid);
+    gtk_box_pack_start(GTK_BOX(gtk_dialog_get_content_area(GTK_DIALOG(d))), sc, TRUE, TRUE, 0);
+    gtk_widget_show_all(d);
+    gtk_dialog_run(GTK_DIALOG(d));
+    gtk_widget_destroy(d);
+}
+
+/* added after "Tools", and pushed to the far end of the menu bar */
+static void add_help_menu(GtkWidget *bar)
+{
+    GtkWidget *m = sub(bar, _("Help"));
+    mi(m, _("Keyboard Shortcuts"), GDK_KEY_F1, 0, G_CALLBACK(act_shortcuts), NULL);
+    mi(m, _("About Omar"), 0, 0, G_CALLBACK(act_about), NULL);
+    G_GNUC_BEGIN_IGNORE_DEPRECATIONS
+    gtk_menu_item_set_right_justified(GTK_MENU_ITEM(gtk_menu_get_attach_widget(GTK_MENU(m))), TRUE);
+    G_GNUC_END_IGNORE_DEPRECATIONS
 }
 
 static GtkWidget *flat(const char *label, GCallback cb)
@@ -2481,8 +2662,34 @@ static void build_side_panels(GtkWidget *vbox, GtkWidget *right)
 static GtkSourceView *feature_view(void) { Doc *d = cur_doc(); return d ? d->view : NULL; }
 static char *feature_path(void) { Doc *d = cur_doc(); return d ? doc_path(d) : NULL; }
 
+static GtkSourceView *feature_open(const char *path, int line)
+{
+    GFile *f = g_file_new_for_path(path);
+    Doc *d = doc_open_file(f, line, TRUE);
+    g_object_unref(f);
+    return d ? d->view : NULL;
+}
+
+/* before a run: every changed file that has a name, and the current one even without */
+static gboolean feature_save(void)
+{
+    Doc *d = cur_doc();
+    if (!d) return FALSE;
+    int n = gtk_notebook_get_n_pages(GTK_NOTEBOOK(A.notebook));
+    for (int i = 0; i < n; i++) {
+        Doc *o = g_object_get_data(G_OBJECT(gtk_notebook_get_nth_page(GTK_NOTEBOOK(A.notebook), i)), "doc");
+        if (o && o != d && gtk_source_file_get_location(o->file) && doc_modified(o) && !doc_save(o, FALSE)) return FALSE;
+    }
+    if (d->is_new || !gtk_source_file_get_location(d->file) || doc_modified(d)) return doc_save(d, FALSE);
+    return TRUE;
+}
+
 static void build_window(GApplication *app)
 {
+    lang_paths_init();
+    if (!g_key_file_has_key(A.cfg, "editor", "dark", NULL)) A.dark = system_is_dark();   /* first start: follow the desktop */
+    omar_features_config(A.cfg, cfg_save);
+    apply_theme();
     A.win = gtk_application_window_new(GTK_APPLICATION(app));
     A.closed = g_queue_new();
     A.words = g_object_new(HEL_TYPE_WORDS, NULL);
@@ -2502,8 +2709,12 @@ static void build_window(GApplication *app)
     gtk_container_add(GTK_CONTAINER(A.win), vbox);
     GtkWidget *bar = build_menus();
     omar_features_menu(bar, GTK_WINDOW(A.win), ACC, feature_view, feature_path);
+    omar_features_set_save(feature_save);
+    omar_ide_menu(bar, GTK_WINDOW(A.win), ACC, feature_view, feature_path, feature_open, flash);
+    add_help_menu(bar);
     gtk_box_pack_start(GTK_BOX(vbox), bar, FALSE, FALSE, 0);
     A.notebook = gtk_notebook_new();
+    g_signal_connect(A.notebook, "destroy", G_CALLBACK(gtk_widget_destroyed), &A.notebook);
     gtk_notebook_set_scrollable(GTK_NOTEBOOK(A.notebook), TRUE);
     g_signal_connect(A.notebook, "switch-page", G_CALLBACK(on_switch_page), NULL);
     GtkWidget *right = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
@@ -2720,6 +2931,7 @@ int main(int argc, char **argv)
     A.app = gtk_application_new(APP_ID, G_APPLICATION_HANDLES_COMMAND_LINE | (g_getenv("OMAR_NEW_INSTANCE") ? G_APPLICATION_NON_UNIQUE : 0));
     g_signal_connect(A.app, "command-line", G_CALLBACK(on_command_line), NULL);
     int rc = g_application_run(G_APPLICATION(A.app), argc, argv);
+    omar_lsp_shutdown();
     g_object_unref(A.app);
     return rc;
 }

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<language id="omar-dart" name="Dart" version="2.0" section="Source">
+  <metadata><property name="globs">*.dart</property><property name="line-comment-start">//</property><property name="block-comment-start">/*</property><property name="block-comment-end">*/</property></metadata>
+  <styles><style id="comment" name="Comment" map-to="def:comment"/><style id="string" name="String" map-to="def:string"/><style id="escape" name="Escape" map-to="def:special-char"/><style id="number" name="Number" map-to="def:number"/><style id="keyword" name="Keyword" map-to="def:keyword"/></styles>
+  <definitions>
+    <context id="omar-dart">
+      <include>
+        <context id="block-comment" style-ref="comment"><start>/\*</start><end>\*/</end></context>
+        <context id="line-comment" style-ref="comment" end-at-line-end="true"><start>//</start><include><context ref="def:in-comment"/></include></context>
+        <context id="string0" style-ref="string" end-at-line-end="true"><start>"</start><end>"</end><include><context id="escape0" style-ref="escape"><match>\\.</match></context></include></context>
+        <context id="string1" style-ref="string" end-at-line-end="true"><start>'</start><end>'</end><include><context id="escape1" style-ref="escape"><match>\\.</match></context></include></context>
+        <context id="number" style-ref="number"><match>\b(0[xX][0-9a-fA-F_]+|0[bB][01_]+|[0-9][0-9_]*(\.[0-9]+)?([eE][+-]?[0-9]+)?)\b</match></context>
+        <context id="keywords" style-ref="keyword"><keyword>abstract</keyword><keyword>as</keyword><keyword>assert</keyword><keyword>async</keyword><keyword>await</keyword><keyword>break</keyword><keyword>case</keyword><keyword>catch</keyword><keyword>class</keyword><keyword>const</keyword><keyword>continue</keyword><keyword>default</keyword><keyword>do</keyword><keyword>else</keyword><keyword>enum</keyword><keyword>export</keyword><keyword>extends</keyword><keyword>extension</keyword><keyword>factory</keyword><keyword>false</keyword><keyword>final</keyword><keyword>finally</keyword><keyword>for</keyword><keyword>get</keyword><keyword>if</keyword><keyword>implements</keyword><keyword>import</keyword><keyword>in</keyword><keyword>is</keyword><keyword>late</keyword><keyword>library</keyword><keyword>mixin</keyword><keyword>new</keyword><keyword>null</keyword><keyword>on</keyword><keyword>operator</keyword><keyword>part</keyword><keyword>required</keyword><keyword>rethrow</keyword><keyword>return</keyword><keyword>set</keyword><keyword>static</keyword><keyword>super</keyword><keyword>switch</keyword><keyword>sync</keyword><keyword>this</keyword><keyword>throw</keyword><keyword>true</keyword><keyword>try</keyword><keyword>typedef</keyword><keyword>var</keyword><keyword>void</keyword><keyword>while</keyword><keyword>with</keyword><keyword>yield</keyword><keyword>int</keyword><keyword>double</keyword><keyword>String</keyword><keyword>bool</keyword></context>
+      </include>
+    </context>
+  </definitions>
+</language>
