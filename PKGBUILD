@@ -8,7 +8,7 @@
 
 pkgname=omar
 pkgver=0.0.1
-pkgrel=2
+pkgrel=3
 pkgdesc="Omar - the Helwan text and code editor (GTK3, GtkSourceView, all languages)"
 arch=('x86_64' 'aarch64')
 url="https://github.com/helwan-apps/omar"
