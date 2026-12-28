@@ -1,85 +1,120 @@
 # Omar 0.0.1
 
-The Helwan text and code editor. C, GTK3 and GtkSourceView 4; no Python, no Qt.
+**Omar is a lightweight text and code editor for everyday work.** It combines a straightforward text-editing experience with practical programming tools, without trying to become a heavyweight IDE.
 
+Built in C with GTK 3 and GtkSourceView 4, Omar is designed around a simple idea: an editor should open quickly, stay comfortable to use, and help you get common tasks done without making you manage a large development environment.
+
+Omar is not intended to compete feature-for-feature with large IDEs or editors such as VS Code. Its goal is different: provide a compact, responsive place to write and edit text, while including enough programming assistance to make small projects and routine coding work convenient.
+
+## Philosophy
+
+Omar follows a few practical principles:
+
+- **Editing comes first.** It should work well as a general text editor, not require a programming project just to open and edit a file.
+- **Useful programming support, not an IDE arms race.** Navigation, search, completion, language-server integration, terminal access and other tools are there to reduce friction in ordinary coding tasks.
+- **Keep the experience approachable.** Common actions should be easy to discover and use; the editor should not force users into a complicated workflow.
+- **Prefer a focused tool over feature inflation.** Omar does not need to reproduce every feature of a large IDE. It needs to do its chosen tasks reliably and efficiently.
+- **Respect the user's environment.** Omar uses the system's existing compilers, interpreters, language servers and command-line tools rather than trying to replace them.
+
+This makes Omar a practical alternative for users who want something more capable than a basic text editor, but do not need the size and complexity of a full IDE for their daily work.
+
+## Launching
+
+```sh
+omar [FILE[:LINE] | FOLDER]...
+omar +LINE FILE
 ```
-omar [FILE[:LINE] | FOLDER]...        omar +LINE FILE
+
+Open a file, a folder, or a file at a specific line. Passing a folder opens it as a project folder.
+
+## Text editing
+
+- Tabs, line numbers, current-line highlighting, syntax highlighting for 170+ languages, auto-indentation and matching brackets.
+- Light and dark themes, adjustable font and zoom (`Ctrl+=`, `Ctrl+-`, `Ctrl+0`).
+- Search and replace (`Ctrl+F`, `Ctrl+H`, `F3`, `Shift+F3`) with case sensitivity, whole-word matching and regular expressions. Replacement supports `\1` back-references; Replace All is a single undo step.
+- Encoding detection through uchardet. Supported encoding choices include Unicode, Western, Central European, Cyrillic, Greek, Turkish, Hebrew, Arabic, Baltic, Vietnamese, Thai, Japanese, Chinese and Korean.
+- Preserves the encoding and line endings of an opened file when saving.
+- Atomic file saving. If a file changes on disk while it is being edited, Omar asks before overwriting; if there are no local edits, it reloads the changed file.
+- Automatic recovery snapshots for unsaved text, stored in `~/.cache/omar/recovery` every 15 seconds. Recovery is offered after a crash or power loss.
+- Reopen closed tabs (`Ctrl+Shift+T`), Open Recent, Save All, word wrap, whitespace display, tab width and tabs/spaces settings.
+- Selection and line tools: uppercase, lowercase, sort lines, remove duplicate lines, join lines, duplicate or delete lines, move lines, trim trailing spaces and comment lines using the language's comment marker.
+
+## Programming workflow
+
+Omar adds practical tools around the editor without requiring a separate IDE workflow:
+
+- **Project folder view:** open a folder with `omar DIR` or *File → Open Folder* (`Ctrl+Shift+O`). The tree appears on the left and can be hidden with `F9`. Common generated and dependency directories such as `.git`, `node_modules` and `__pycache__` are excluded. Hidden files can be shown.
+- **Go to File (`Ctrl+P`):** find files by typing part of a name or path. Shorter paths and filename matches are ranked first; Arabic filenames are supported.
+- **Find in Files (`Ctrl+Shift+F`):** search project files with case and regular-expression options and an option to ignore Arabic diacritics. Binary files, files larger than 2 MB and clutter directories are skipped.
+- **Auto-completion:** suggestions can use words from all open tabs; press `Ctrl+Space` to request completion.
+- **Language servers:** Omar can use installed language servers for diagnostics, completion, hover information, references and rename operations. Availability and quality depend on the language server installed and configured on the system.
+- **Integrated terminal and Git diff.**
+- **Command palette**, split view (`F8`), minimap and spell checking (`F7`).
+- **Debugging:** launch supported C, C++ and Python debugging workflows in the terminal with `Ctrl+F9`; the required external tools must be installed.
+- **Custom tools:** executables placed in `~/.config/omar/tools/` can receive the current selection on standard input and return replacement text on standard output.
+- **Project and file navigation:** recent files, tab switching with `Alt+1` through `Alt+9`, and `Ctrl+G` to go to a line.
+
+### Running code
+
+Omar relies on the compilers, interpreters and other tools installed on the user's system. It is an editor and a convenient interface to those tools, not a compiler or runtime distribution. Support for a particular language therefore depends on the relevant external tool being available and on the run command being configured where necessary.
+
+### Language support
+
+Syntax highlighting is provided through GtkSourceView language definitions. Omar includes definitions for more than 170 languages. Additional GtkSourceView `.lang` files can be placed in:
+
+```text
+~/.config/omar/language-specs/
 ```
 
-## For programmers
+Language-server features are separate from syntax highlighting: they require a suitable language server to be installed and available on the system.
 
-- **Project folder**: `omar DIR` (or *File > Open Folder*, `Ctrl+Shift+O`) shows the folder as a tree on the left
-  (`F9` hides it). Folders open when you need them; `.git`, `node_modules`, `__pycache__` are left out; hidden files are
-  an option. Right-click: open, copy path, show in Nema Files. The folder is remembered.
-- **Go to file** (`Ctrl+P`): type a few letters of a name (`mc` finds `src/main.c`); shorter paths and matches in the
-  file name rank first; Arabic file names work.
-- **Find in files** (`Ctrl+Shift+F`): case, regular expression, ignore Arabic diacritics; skips binary files, files over
-  2 MB and the clutter folders; results appear under the tabs, a double click opens the file at that line.
-- **Auto-complete**: words from every open tab, as you type (`Ctrl+Space` asks for it).
-- **Brackets and quotes**: `(` `[` `{` and, in code, quotes close themselves; typing the closer steps over it; Backspace
-  removes both; with text selected they wrap it. Apostrophes in plain text are left alone.
-- **Indentation**: each file is checked when opened (tabs or spaces, 2/4/8): Tab and auto-indent then follow the file.
-  Makefiles and Go files always use real tabs. Change it per file from the status bar.
-- **Selection tools** (*Edit > Selection*): uppercase, lowercase, sort lines, remove duplicate lines, join lines;
-  `Ctrl+D` selects the word and then its next occurrence; `Ctrl+Shift+D/K` duplicate/delete a line; `Ctrl+/` comments.
-- **Also**: minimap, *Open Recent*, *Save All*, *Reopen Closed Tab* (`Ctrl+Shift+T`), `Alt+1`..`Alt+9` to switch tabs.
+## Arabic and international text
 
-## What it does
+- Text input is designed to work with input methods such as IBus and Fcitx, including dead keys.
+- Paragraph direction is handled independently, allowing right-to-left and left-to-right text in the same document.
+- Completion keeps Arabic vowel marks within words.
+- Arabic search can ignore tashkeel using the dedicated search option.
+- The interface uses gettext. Translation contributors can start from `po/omar.pot`.
 
-- **Tabs**, syntax colouring (170+ languages), line numbers, current-line highlight, auto-indent, matching brackets,
-  light and dark themes, zoom (`Ctrl+=` `Ctrl+-` `Ctrl+0`), a font of your choice. Opening a file that is already open
-  just shows its tab; drag files onto the window to open them.
-- **All languages**: typed characters reach the input method (IBus, Fcitx, dead keys) first; every paragraph takes its
-  own direction; completion keeps vowel marks inside words. The *أً* search button still ignores Arabic tashkeel.
-  The interface uses gettext: start from `po/omar.pot` to translate it.
-- **Search and replace** (`Ctrl+F`, `Ctrl+H`, `F3`, `Shift+F3`): case, whole word, regular expression (with `\1`
-  back-references), a "3 of 12" counter, everything highlighted. `Replace all` is one undo step.
-- **Encodings**: detected with uchardet; Unicode, Western, Central European, Cyrillic, Greek, Turkish, Hebrew, Arabic,
-  Baltic, Vietnamese, Thai, Japanese, Chinese and Korean can be picked from the status bar. A file is saved in the
-  encoding and line endings it was opened in.
-- **Safe saving**: the file is replaced atomically. If it changed on disk meanwhile you are asked before overwriting;
-  if it changes on disk and you have no edits it is reloaded by itself.
-- **Recovery**: unsaved text is kept in `~/.cache/omar/recovery` every 15 seconds and offered back after a crash
-  or a power cut. Open tabs come back when you start without arguments.
-- **Protected files**: a file you may not write shows "This file is read-only for you". Saving it asks to *Save as
-  Administrator*: the text is written to a temporary file as you, then `nema-admin run cp` (pkexec) copies it over the
-  target, which keeps its owner and permissions. Without Nema Desktop the option does not appear. "Edit as
-  Administrator" in the notice opens a second root editor instead.
-- **Editing**: `Ctrl+/` comments lines with the language's own comment mark, `Ctrl+Shift+D` duplicates a line,
-  `Ctrl+Shift+K` deletes it, `Alt+Up/Down` moves it, "Trim trailing spaces", `Ctrl+G` goes to a line, tab width,
-  spaces or tabs, show whitespace, word wrap.
+## Protected files
 
-Settings are in `~/.config/omar/settings.ini`.
+When a file is not writable by the current user, Omar indicates that it is read-only. The *Save as Administrator* option uses `nema-admin run cp` through polkit to copy a temporary file over the target while preserving the target's ownership and permissions. This integration is available when the required Nema Desktop component is installed. The administrator-edit option opens a separate editor with elevated privileges.
 
-To add a language, put its GtkSourceView `.lang` file in `~/.config/omar/language-specs/`.
+## Configuration
+
+User settings are stored in:
+
+```text
+~/.config/omar/settings.ini
+```
 
 ## Build and test
 
+### Dependencies
+
+The build uses GTK 3, GtkSourceView 4, uchardet, VTE, gspell and gettext development files.
+
+```sh
+make
+make check
 ```
-make            # needs gtk3, gtksourceview4, uchardet, gettext
-make check      # 91 unit checks: Arabic search, fuzzy names, indentation, line tools, brackets, grep
-sh tests/e2e.sh # real windows on a virtual X server (Xvfb, xdotool)
+
+`make check` runs the project's unit and smart-feature tests. The end-to-end test script uses a virtual X server and `xdotool`:
+
+```sh
+sh tests/e2e.sh
 ```
 
-`tests/e2e.sh` (31 scenarios) types into the real editor and checks the files it writes: round trips for UTF-8,
-Windows-1256, UTF-16 and CRLF files, `FILE:LINE`, comment/duplicate/delete line, Go to file, Find in files, bracket
-pairs, indentation detection, completion, `Ctrl+D`, reopen tab, crash recovery (kill -9, restart, restore), external
-changes, and saving a root-owned file as a normal user (with a stand-in for `nema-admin`).
-The suite also passes on a build with AddressSanitizer and UndefinedBehaviorSanitizer.
+The end-to-end suite exercises real editor windows and checks the files written by the editor. It covers encoding and line-ending round trips, file-and-line arguments, line operations, navigation, search, bracket pairing, indentation detection, completion, tab restoration, crash recovery and external file changes. The root-owned-file test uses a stand-in for `nema-admin`, rather than a real polkit authentication dialog.
 
-## Not yet verified
+## Known limitations and unverified areas
 
-- The real polkit password window for *Save as Administrator* (tests use a stand-in for `nema-admin`).
-- A real Helwan desktop session; very large files; right-to-left menus in a full Arabic session.
-- Diagnostics, hover, rename and references against real language servers.
+The following areas have not been fully verified in a real environment:
 
-## Also included
-
-Spell checking (`F7`), split view (`F8`), terminal, Git diff, command palette, language servers (errors, completion, `F12`,
-`Shift+F12` references, `F2` rename, `Ctrl+I` information), file operations in the tree, Replace in files (`Ctrl+Shift+H`),
-`.editorconfig`, debugging C/C++/Python in the terminal (`Ctrl+F9`), and tools: executables in `~/.config/omar/tools/`
-that read the selection on stdin and print its replacement.
+- The real polkit password dialog used by *Save as Administrator*; automated tests use a stand-in for `nema-admin`.
+- A complete real Helwan desktop session, very large files and right-to-left menus in a fully Arabic desktop session.
+- Diagnostics, hover, rename and references with real language servers. Results depend on the installed language server and its configuration.
 
 ## License
 
-GPL-3.0, see `LICENSE`.
+GPL-3.0-or-later. See [LICENSE](LICENSE).
