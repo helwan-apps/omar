@@ -17,6 +17,7 @@
 #include "features.h"
 #include "ide.h"
 #include "lsp.h"
+#include "smart.h"
 #include <glib/gi18n.h>
 #include <locale.h>
 
@@ -39,7 +40,7 @@ typedef struct Doc {
     GtkWidget *map;
     const GtkSourceEncoding *save_enc;
     GtkSourceNewlineType save_nl;
-    gboolean nl_set;
+    gboolean nl_set, ec_trim;
 } Doc;
 
 static struct {
@@ -80,6 +81,7 @@ static gboolean on_view_key(GtkWidget *w, GdkEventKey *e, Doc *d);
 static void on_preedit(GtkTextView *v, const char *preedit, Doc *d);
 static void on_inserted(GtkTextBuffer *tb, GtkTextIter *loc, const char *text, int len, Doc *d);
 static void doc_detect_indent(Doc *d);
+static void indent_apply(Doc *d, gboolean spaces, int width);
 static void project_open(const char *dir);
 static void sidebar_apply(void);
 static void tree_rebuild(void);
@@ -693,6 +695,7 @@ static Doc *doc_new(void)
     int idx = gtk_notebook_append_page(GTK_NOTEBOOK(A.notebook), d->box, d->tab);
     gtk_notebook_set_tab_reorderable(GTK_NOTEBOOK(A.notebook), d->box, TRUE);
     gtk_notebook_set_current_page(GTK_NOTEBOOK(A.notebook), idx);
+    g_object_set_data(G_OBJECT(d->box), "omar-doc", d);
     return d;
 }
 
@@ -722,6 +725,39 @@ static void open_as_admin_clicked(Doc *d);
 
 typedef struct { Doc *d; int line, offset; GtkSourceFileLoader *loader; } LoadCtx;
 
+static void doc_editorconfig(Doc *d)
+{
+    char *p = doc_path(d);
+    if (!p) return;
+    OmarEditorConfig c;
+    omar_editorconfig(p, &c);
+    if (c.spaces >= 0 || c.width > 0)
+        indent_apply(d, c.spaces >= 0 ? c.spaces : gtk_source_view_get_insert_spaces_instead_of_tabs(d->view),
+                     c.width > 0 ? c.width : (int)gtk_source_view_get_tab_width(d->view));
+    d->ec_trim = c.trim == 1;
+    gtk_source_buffer_set_implicit_trailing_newline(d->buf, c.final_newline != 0);
+    g_free(p);
+}
+
+static void ec_trim_buffer(Doc *d)
+{
+    GtkTextBuffer *tb = GTK_TEXT_BUFFER(d->buf);
+    gtk_text_buffer_begin_user_action(tb);
+    for (int i = 0; i < gtk_text_buffer_get_line_count(tb); i++) {
+        GtkTextIter s, e;
+        gtk_text_buffer_get_iter_at_line(tb, &e, i);
+        if (!gtk_text_iter_ends_line(&e)) gtk_text_iter_forward_to_line_end(&e);
+        s = e;
+        while (!gtk_text_iter_starts_line(&s)) {
+            gtk_text_iter_backward_char(&s);
+            gunichar c = gtk_text_iter_get_char(&s);
+            if (c != ' ' && c != '\t') { gtk_text_iter_forward_char(&s); break; }
+        }
+        if (!gtk_text_iter_equal(&s, &e)) gtk_text_buffer_delete(tb, &s, &e);
+    }
+    gtk_text_buffer_end_user_action(tb);
+}
+
 static void load_done(GObject *src, GAsyncResult *res, gpointer ud)
 {
     LoadCtx *c = ud;
@@ -739,6 +775,7 @@ static void load_done(GObject *src, GAsyncResult *res, gpointer ud)
         bar_clear(d, "load");
         doc_guess_language(d);
         doc_detect_indent(d);
+        doc_editorconfig(d);
         GtkTextIter end;
         gtk_text_buffer_get_end_iter(GTK_TEXT_BUFFER(d->buf), &end);
         if (gtk_text_iter_get_offset(&end) > 8 * 1024 * 1024) {
@@ -951,6 +988,8 @@ static gboolean doc_save(Doc *d, gboolean as)
         gtk_source_file_set_location(d->file, t);
         g_object_unref(t);
     }
+    doc_editorconfig(d);   /* a new or renamed file may fall under other rules */
+    if (d->ec_trim) ec_trim_buffer(d);
     gboolean ignore = FALSE, done = FALSE, result = FALSE;
     while (!done) {
         GError *err = NULL;
@@ -1728,7 +1767,7 @@ static void on_indent_click(GtkButton *b, gpointer u)
     (void)u;
     GtkWidget *m = gtk_menu_new();
     static const int V[] = { 0, 2, 4, 8 };
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < 8; i++) {
         char *l = V[i] ? g_strdup_printf("%s: %d", _("Spaces"), V[i]) : g_strdup(_("Tabs"));
         GtkWidget *it = gtk_menu_item_new_with_label(l);
         g_signal_connect(it, "activate", G_CALLBACK(on_indent_pick), GINT_TO_POINTER(V[i]));
@@ -1929,12 +1968,91 @@ static char *tree_selected_path(void)
     return path;
 }
 
+static char *ask_name(const char *title, const char *initial)
+{
+    GtkWidget *d = gtk_dialog_new_with_buttons(title, GTK_WINDOW(A.win), GTK_DIALOG_MODAL, _("Cancel"), GTK_RESPONSE_CANCEL, _("OK"), GTK_RESPONSE_ACCEPT, NULL);
+    GtkWidget *en = gtk_entry_new();
+    gtk_entry_set_text(GTK_ENTRY(en), initial);
+    gtk_entry_set_activates_default(GTK_ENTRY(en), TRUE);
+    gtk_dialog_set_default_response(GTK_DIALOG(d), GTK_RESPONSE_ACCEPT);
+    gtk_box_pack_start(GTK_BOX(gtk_dialog_get_content_area(GTK_DIALOG(d))), en, FALSE, FALSE, 8);
+    gtk_widget_show_all(d);
+    char *r = NULL;
+    if (gtk_dialog_run(GTK_DIALOG(d)) == GTK_RESPONSE_ACCEPT) {
+        const char *t = gtk_entry_get_text(GTK_ENTRY(en));
+        if (*t && !strchr(t, '/') && strcmp(t, ".") && strcmp(t, "..")) r = g_strdup(t);
+        else error_box(_("This name cannot be used."), NULL);
+    }
+    gtk_widget_destroy(d);
+    return r;
+}
+
+/* open tabs follow a renamed file or folder */
+static void docs_moved(const char *from, const char *to)
+{
+    gsize n = strlen(from);
+    for (int i = 0; i < gtk_notebook_get_n_pages(GTK_NOTEBOOK(A.notebook)); i++) {
+        Doc *d = g_object_get_data(G_OBJECT(gtk_notebook_get_nth_page(GTK_NOTEBOOK(A.notebook), i)), "omar-doc");
+        char *p = d ? doc_path(d) : NULL;
+        if (p && !strncmp(p, from, n) && (!p[n] || p[n] == '/')) {
+            char *np = g_strconcat(to, p + n, NULL);
+            GFile *f = g_file_new_for_path(np);
+            gtk_source_file_set_location(d->file, f);
+            doc_update_label(d);
+            g_object_unref(f); g_free(np);
+        }
+        g_free(p);
+    }
+    update_title();
+}
+
+/* 4 new file, 5 new folder, 6 rename, 7 trash */
+static void tree_change(int what, const char *sel)
+{
+    if (!A.root) return;
+    GError *err = NULL;
+    if (what == 4 || what == 5) {
+        char *dir = !sel ? g_strdup(A.root) : g_file_test(sel, G_FILE_TEST_IS_DIR) ? g_strdup(sel) : g_path_get_dirname(sel);
+        char *name = ask_name(what == 4 ? _("New file") : _("New folder"), "");
+        if (name) {
+            char *p = g_build_filename(dir, name, NULL);
+            GFile *f = g_file_new_for_path(p);
+            if (what == 5) g_file_make_directory(f, NULL, &err);
+            else {
+                GFileOutputStream *o = g_file_create(f, G_FILE_CREATE_NONE, NULL, &err);
+                if (o) { g_object_unref(o); doc_open_file(f, 0, TRUE); }
+            }
+            g_object_unref(f); g_free(p); g_free(name);
+        }
+        g_free(dir);
+    } else if (sel && what == 6) {
+        char *old = g_path_get_basename(sel), *name = ask_name(_("Rename"), old);
+        if (name && strcmp(name, old)) {
+            char *dir = g_path_get_dirname(sel), *np = g_build_filename(dir, name, NULL);
+            GFile *a = g_file_new_for_path(sel), *b = g_file_new_for_path(np);
+            if (g_file_move(a, b, G_FILE_COPY_NONE, NULL, NULL, NULL, &err)) docs_moved(sel, np);
+            g_object_unref(a); g_object_unref(b); g_free(np); g_free(dir);
+        }
+        g_free(name); g_free(old);
+    } else if (sel && what == 7) {
+        if (ask(GTK_MESSAGE_QUESTION, _("Move to the trash?"), sel, _("Cancel"), GTK_RESPONSE_CANCEL, _("Move to Trash"), GTK_RESPONSE_YES, NULL, 0) == GTK_RESPONSE_YES) {
+            GFile *f = g_file_new_for_path(sel);
+            g_file_trash(f, NULL, &err);
+            g_object_unref(f);
+        }
+    }
+    if (err) { error_box(_("The operation failed."), err->message); g_error_free(err); }
+    files_forget();
+    tree_rebuild();
+}
+
 static void tree_act(GtkMenuItem *mi, gpointer u)
 {
     (void)mi;
     int what = GPOINTER_TO_INT(u);
     char *p = tree_selected_path();
     if (what == 3) { tree_rebuild(); g_free(p); return; }
+    if (what >= 4) { tree_change(what, p); g_free(p); return; }
     if (!p) return;
     if (what == 0) { GFile *f = g_file_new_for_path(p); if (!g_file_test(p, G_FILE_TEST_IS_DIR)) doc_open_file(f, 0, TRUE); g_object_unref(f); }
     else if (what == 1) gtk_clipboard_set_text(gtk_clipboard_get(GDK_SELECTION_CLIPBOARD), p, -1);
@@ -1957,7 +2075,8 @@ static gboolean on_tree_button(GtkWidget *w, GdkEventButton *e, gpointer u)
         gtk_tree_path_free(tp);
     }
     GtkWidget *m = gtk_menu_new();
-    static const char *en[] = { N_("Open"), N_("Copy path"), N_("Show in Nema Files"), N_("Refresh") };
+    static const char *en[] = { N_("Open"), N_("Copy path"), N_("Show in Nema Files"), N_("Refresh"),
+                                N_("New file"), N_("New folder"), N_("Rename"), N_("Move to Trash") };
     for (int i = 0; i < 4; i++) {
         if (i == 2 && !g_find_program_in_path("nema-open")) continue;
         GtkWidget *it = gtk_menu_item_new_with_label(_(en[i]));
@@ -2318,6 +2437,59 @@ static gboolean on_window_key(GtkWidget *w, GdkEventKey *e, gpointer u)
 
 static GtkAccelGroup *ACC;
 
+/* only closed or unmodified files, only valid UTF-8 (other encodings are left untouched) */
+ACT(act_replace_in_files)
+    (void)d;
+    GtkWidget *dlg = gtk_dialog_new_with_buttons(_("Replace in files"), GTK_WINDOW(A.win), GTK_DIALOG_MODAL, _("Cancel"), GTK_RESPONSE_CANCEL, _("Replace"), GTK_RESPONSE_ACCEPT, NULL);
+    GtkBox *box = GTK_BOX(gtk_dialog_get_content_area(GTK_DIALOG(dlg)));
+    GtkWidget *a = gtk_entry_new(), *b = gtk_entry_new(), *cs = gtk_check_button_new_with_label(_("Match case")), *rx = gtk_check_button_new_with_label(_("Regular expression"));
+    gtk_entry_set_placeholder_text(GTK_ENTRY(a), _("Find"));
+    gtk_entry_set_placeholder_text(GTK_ENTRY(b), _("Replace with"));
+    GtkWidget *w[] = { a, b, cs, rx };
+    for (int i = 0; i < 4; i++) gtk_box_pack_start(box, w[i], FALSE, FALSE, 3);
+    gtk_widget_show_all(dlg);
+    if (gtk_dialog_run(GTK_DIALOG(dlg)) == GTK_RESPONSE_ACCEPT && *gtk_entry_get_text(GTK_ENTRY(a))) {
+        const char *find = gtk_entry_get_text(GTK_ENTRY(a)), *with = gtk_entry_get_text(GTK_ENTRY(b));
+        gboolean regex = gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(rx));
+        char *pat = regex ? g_strdup(find) : g_regex_escape_string(find, -1);
+        GError *err = NULL;
+        GRegex *re = g_regex_new(pat, G_REGEX_MULTILINE | (gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(cs)) ? 0 : G_REGEX_CASELESS), 0, &err);
+        if (!re) { error_box(_("Wrong regular expression"), err->message); g_error_free(err); }
+        else {
+            char *base = search_base();
+            files_forget();
+            GPtrArray *files = project_files(base), *paths = g_ptr_array_new_with_free_func(g_free);
+            for (guint i = 0; i < files->len; i++) {
+                char *p = g_build_filename(base, g_ptr_array_index(files, i), NULL), *t = NULL;
+                gsize len = 0;
+                GStatBuf st;
+                GFile *f = g_file_new_for_path(p);
+                Doc *open = find_open(f);
+                if (!(open && doc_modified(open)) && !g_stat(p, &st) && st.st_size <= 2 * 1024 * 1024
+                    && g_file_get_contents(p, &t, &len, NULL) && g_utf8_validate(t, len, NULL) && g_regex_match(re, t, 0, NULL))
+                    g_ptr_array_add(paths, g_strdup(p));
+                g_object_unref(f); g_free(t); g_free(p);
+            }
+            char *q = g_strdup_printf(_("Change %u files? This cannot be undone for closed files."), paths->len);
+            if (paths->len && ask(GTK_MESSAGE_WARNING, q, base, _("Cancel"), GTK_RESPONSE_CANCEL, _("Replace"), GTK_RESPONSE_YES, NULL, 0) == GTK_RESPONSE_YES)
+                for (guint i = 0; i < paths->len; i++) {
+                    const char *p = g_ptr_array_index(paths, i);
+                    char *t = NULL;
+                    if (!g_file_get_contents(p, &t, NULL, NULL)) continue;
+                    char *out = regex ? g_regex_replace(re, t, -1, 0, with, 0, NULL) : g_regex_replace_literal(re, t, -1, 0, with, 0, NULL);
+                    GFile *f = g_file_new_for_path(p);
+                    /* replace_contents keeps permissions and follows links */
+                    if (out && !g_file_replace_contents(f, out, strlen(out), NULL, FALSE, G_FILE_CREATE_NONE, NULL, NULL, NULL)) error_box(_("The operation failed."), p);
+                    g_object_unref(f); g_free(out); g_free(t);
+                }
+            else if (!paths->len) flash(_("Nothing found."));
+            g_free(q); g_free(base); g_ptr_array_free(paths, TRUE); g_regex_unref(re);
+        }
+        g_free(pat);
+    }
+    gtk_widget_destroy(dlg);
+END
+
 static GtkWidget *mi(GtkWidget *menu, const char *label, guint key, GdkModifierType mod, GCallback cb, gpointer data)
 {
     GtkWidget *it = gtk_menu_item_new_with_label(label);
@@ -2361,7 +2533,7 @@ static void act_about(GtkMenuItem *m, gpointer u)
     static const char *authors[] = { "Saeed Badreldin (sma Coding Channel)", "helwanlinux@gmail.com", NULL };
     char *comments = g_strdup_printf("%s\n%s: Helwan Linux\n%s\nGTK %u.%u.%u", _("The Helwan text and code editor"), _("Distribution"),
                                      "https://github.com/helwan-linux", gtk_get_major_version(), gtk_get_minor_version(), gtk_get_micro_version());
-    gtk_show_about_dialog(GTK_WINDOW(A.win), "program-name", "Omar", "version", VERSION, "logo-icon-name", "accessories-text-editor",
+    gtk_show_about_dialog(GTK_WINDOW(A.win), "program-name", "Omar", "version", VERSION, "logo-icon-name", "omar",
                           "comments", comments, "authors", authors, "website", "https://helwan-linux.github.io/helwanlinux/",
                           "website-label", _("Helwan Linux website"), NULL);
     g_free(comments);
@@ -2421,6 +2593,7 @@ static GtkWidget *build_menus(void)
     m = sub(bar, _("Search"));
     mi(m, _("Go to file..."), GDK_KEY_p, C, G_CALLBACK(act_quick_open), NULL);
     mi(m, _("Find in files..."), GDK_KEY_f, C | S, G_CALLBACK(act_find_in_files), NULL);
+    mi(m, _("Replace in files..."), GDK_KEY_h, C | S, G_CALLBACK(act_replace_in_files), NULL);
     sep(m);
     mi(m, _("Find..."), GDK_KEY_f, C, G_CALLBACK(act_find), NULL);
     mi(m, _("Find next"), GDK_KEY_F3, 0, G_CALLBACK(act_next), NULL);

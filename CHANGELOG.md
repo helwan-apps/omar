@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.0.1
+
+Tree file operations, Replace in files, .editorconfig, LSP diagnostics, hover, rename and references,
+debugging, user tools, own icon, GPL-3.0.
 
 Light/Dark now covers the whole window, the terminal, the split view and the Git diff. Terminal font size (Tools menu,
 Ctrl +/-/0 or Ctrl+wheel in the terminal). More languages (`data/language-specs`) and many more in Run File. Help is
@@ -10,13 +13,13 @@ Code menu: go to definition (F12) and completion from language servers, folding 
 project (`cargo run`, `npm start`, `make` ... or the line in `.omar-run`); Shift+F5 runs only the file.
 Ctrl+Enter runs too, and the right Alt (AltGr) works for the terminal font size.
 
-## 0.3.0
+### Earlier work
 
 Renamed from Hel Edit to Omar (old settings and unsaved work are moved over). Encoding detection with uchardet, also in
 Find in files. Bracket pairing no longer takes keys away from input methods. Completion handles combining marks.
 Interface translations through gettext.
 
-## 0.2.0
+### Developer features
 
 For programmers: project folder sidebar, Go to file (`Ctrl+P`, fuzzy), Find in files (`Ctrl+Shift+F`), word
 auto-complete from every tab, auto-closing brackets and quotes, per-file indentation detection (Makefile/Go keep
@@ -27,7 +30,7 @@ Found and fixed while testing: GtkSourceView does not recognise the names `Makef
 (Makefiles got spaces): a name table covers them; its ready-made word completion offered nothing, so completion is our
 own provider now; a double free in it, caught at once; the results panel of Find in files stayed invisible.
 
-## 0.1.0
+### First version
 
 First version: tabs, syntax colouring, search and replace (also ignoring Arabic diacritics), encodings with a
 status-bar menu, atomic saves, crash recovery, session restore, reload on external change, saving protected files with

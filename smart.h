@@ -29,4 +29,11 @@ int      omar_fold_end(int n, int line, OmarIndentFn indent, gpointer user);   /
 /* what F5 should run for a file in dir; *root gets the folder to run it in */
 char    *omar_project_command(const char *dir, char **root);
 char    *omar_project_root(const char *dir);
+
+/* .editorconfig: -1 means "not set" */
+typedef struct { int spaces, width, trim, final_newline; } OmarEditorConfig;
+void     omar_editorconfig(const char *file, OmarEditorConfig *out);
+
+typedef struct { int l1, c1, l2, c2; const char *text; } OmarEdit;   /* LSP positions, UTF-16 columns */
+char    *omar_apply_edits(const char *text, OmarEdit *edits, guint n);   /* NULL when edits are invalid */
 #endif

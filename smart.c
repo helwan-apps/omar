@@ -276,3 +276,107 @@ char *omar_project_root(const char *dir)
     g_free(at);
     return g_strdup(dir);
 }
+
+/* ---- .editorconfig ---- */
+#include <fnmatch.h>
+#include <stdlib.h>
+
+/* expands the first {a,b} group, then matches */
+static gboolean ec_match(const char *pat, const char *name)
+{
+    const char *o = strchr(pat, '{'), *c = o ? strchr(o, '}') : NULL;
+    if (!c) return fnmatch(pat, name, strchr(pat, '/') ? FNM_PATHNAME : 0) == 0;
+    char *inner = g_strndup(o + 1, c - o - 1), **alt = g_strsplit(inner, ",", -1);
+    gboolean hit = FALSE;
+    for (int i = 0; alt[i] && !hit; i++) {
+        char *p = g_strdup_printf("%.*s%s%s", (int)(o - pat), pat, alt[i], c + 1);
+        hit = ec_match(p, name);
+        g_free(p);
+    }
+    g_strfreev(alt); g_free(inner);
+    return hit;
+}
+
+void omar_editorconfig(const char *file, OmarEditorConfig *out)
+{
+    out->spaces = out->width = out->trim = out->final_newline = -1;
+    char *dir = g_path_get_dirname(file);
+    gboolean root = FALSE;
+    while (!root) {
+        char *cfg = g_build_filename(dir, ".editorconfig", NULL), *text = NULL;
+        if (g_file_get_contents(cfg, &text, NULL, NULL)) {
+            OmarEditorConfig here = { -1, -1, -1, -1 };
+            const char *rel = file + strlen(dir);
+            while (*rel == '/') rel++;
+            char *base = g_path_get_basename(file), **lines = g_strsplit(text, "\n", -1);
+            gboolean on = FALSE, section = FALSE;
+            for (int i = 0; lines[i]; i++) {
+                char *s = g_strstrip(lines[i]);
+                if (!*s || *s == '#' || *s == ';') continue;
+                if (*s == '[' && s[strlen(s) - 1] == ']') {
+                    s[strlen(s) - 1] = 0;
+                    section = TRUE;
+                    on = strchr(s + 1, '/') ? ec_match(s + 1 + (s[1] == '/'), rel) : ec_match(s + 1, base);
+                    continue;
+                }
+                char *eq = strchr(s, '=');
+                if (!eq) continue;
+                *eq = 0;
+                char *k = g_ascii_strdown(g_strstrip(s), -1), *v = g_ascii_strdown(g_strstrip(eq + 1), -1);
+                if (!section && !strcmp(k, "root")) root = !strcmp(v, "true");
+                if (on) {
+                    int b = !strcmp(v, "true") ? 1 : !strcmp(v, "false") ? 0 : -1;
+                    if (!strcmp(k, "indent_style")) here.spaces = !strcmp(v, "space") ? 1 : !strcmp(v, "tab") ? 0 : -1;
+                    else if (!strcmp(k, "indent_size") || (!strcmp(k, "tab_width") && here.width < 0)) { int w = atoi(v); if (w > 0 && w <= 16) here.width = w; }
+                    else if (!strcmp(k, "trim_trailing_whitespace")) here.trim = b;
+                    else if (!strcmp(k, "insert_final_newline")) here.final_newline = b;
+                }
+                g_free(k); g_free(v);
+            }
+            /* nearer files win */
+            if (out->spaces < 0) out->spaces = here.spaces;
+            if (out->width < 0) out->width = here.width;
+            if (out->trim < 0) out->trim = here.trim;
+            if (out->final_newline < 0) out->final_newline = here.final_newline;
+            g_strfreev(lines); g_free(base);
+        }
+        g_free(text); g_free(cfg);
+        char *up = g_path_get_dirname(dir);
+        gboolean top = !strcmp(up, dir);
+        g_free(dir); dir = up;
+        if (top) break;
+    }
+    g_free(dir);
+}
+
+/* ---- LSP text edits ---- */
+static gssize ec_offset(const char *text, int line, int col)
+{
+    const char *p = text;
+    for (int i = 0; i < line; i++) { p = strchr(p, '\n'); if (!p) return -1; p++; }
+    const char *end = p + strcspn(p, "\r\n");
+    char *l = g_strndup(p, end - p);
+    int chars = omar_utf16_to_chars(l, col);
+    gssize at = (p - text) + (g_utf8_offset_to_pointer(l, chars) - l);
+    g_free(l);
+    return at;
+}
+
+static int later_first(const void *a, const void *b)
+{
+    const OmarEdit *x = a, *y = b;
+    return x->l1 != y->l1 ? y->l1 - x->l1 : y->c1 - x->c1;
+}
+
+char *omar_apply_edits(const char *text, OmarEdit *e, guint n)
+{
+    GString *s = g_string_new(text);
+    qsort(e, n, sizeof *e, later_first);
+    for (guint i = 0; i < n; i++) {   /* back to front: earlier offsets stay valid */
+        gssize a = ec_offset(text, e[i].l1, e[i].c1), b = ec_offset(text, e[i].l2, e[i].c2);
+        if (a < 0 || b < a) { g_string_free(s, TRUE); return NULL; }
+        g_string_erase(s, a, b - a);
+        g_string_insert(s, a, e[i].text);
+    }
+    return g_string_free(s, FALSE);
+}

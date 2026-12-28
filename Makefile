@@ -33,6 +33,8 @@ install: all
 	install -Dm755 omar $(DESTDIR)$(PREFIX)/bin/omar
 	install -d $(DESTDIR)$(PREFIX)/share/omar/language-specs
 	install -m644 data/language-specs/*.lang $(DESTDIR)$(PREFIX)/share/omar/language-specs/
+	install -Dm644 data/omar.svg $(DESTDIR)$(PREFIX)/share/icons/hicolor/scalable/apps/omar.svg
+	install -Dm644 LICENSE $(DESTDIR)$(PREFIX)/share/licenses/omar/LICENSE
 	install -Dm644 omar.desktop $(DESTDIR)$(PREFIX)/share/applications/omar.desktop
 
 clean:

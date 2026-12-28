@@ -1,4 +1,4 @@
-# Omar 0.3.0
+# Omar 0.0.1
 
 The Helwan text and code editor. C, GTK3 and GtkSourceView 4; no Python, no Qt.
 
@@ -71,4 +71,15 @@ The suite also passes on a build with AddressSanitizer and UndefinedBehaviorSani
 
 - The real polkit password window for *Save as Administrator* (tests use a stand-in for `nema-admin`).
 - A real Helwan desktop session; very large files; right-to-left menus in a full Arabic session.
-- No spell checking, plugins, split views, code folding, language servers (go to definition) or debugger yet.
+- Diagnostics, hover, rename and references against real language servers.
+
+## Also included
+
+Spell checking (`F7`), split view (`F8`), terminal, Git diff, command palette, language servers (errors, completion, `F12`,
+`Shift+F12` references, `F2` rename, `Ctrl+I` information), file operations in the tree, Replace in files (`Ctrl+Shift+H`),
+`.editorconfig`, debugging C/C++/Python in the terminal (`Ctrl+F9`), and tools: executables in `~/.config/omar/tools/`
+that read the selection on stdin and print its replacement.
+
+## License
+
+GPL-3.0, see `LICENSE`.

@@ -714,3 +714,117 @@ msgstr ""
 
 msgid "Helwan Linux website"
 msgstr ""
+
+msgid "Go to Symbol"
+msgstr ""
+
+msgid "Save the file first."
+msgstr ""
+
+msgid "Mark Git Changes"
+msgstr ""
+
+msgid "Print / PDF..."
+msgstr ""
+
+msgid "Tools"
+msgstr ""
+
+msgid "Run File"
+msgstr ""
+
+msgid "Show Git Diff"
+msgstr ""
+
+msgid "Split View"
+msgstr ""
+
+msgid "Git Changes"
+msgstr ""
+
+msgid "Run does not know this kind of file."
+msgstr ""
+
+msgid "Command Palette"
+msgstr ""
+
+msgid "Spell Checking"
+msgstr ""
+
+msgid "No saved changes, or the file is not tracked by Git."
+msgstr ""
+
+msgid "OK"
+msgstr ""
+
+msgid "This name cannot be used."
+msgstr ""
+
+msgid "New folder"
+msgstr ""
+
+msgid "Rename"
+msgstr ""
+
+msgid "Move to the trash?"
+msgstr ""
+
+msgid "Move to Trash"
+msgstr ""
+
+msgid "The operation failed."
+msgstr ""
+
+msgid "Replace in files"
+msgstr ""
+
+msgid "Replace in files..."
+msgstr ""
+
+msgid "Change %u files? This cannot be undone for closed files."
+msgstr ""
+
+msgid "Nothing found."
+msgstr ""
+
+msgid "Debug"
+msgstr ""
+
+msgid "Debugging works with C, C++ and Python files."
+msgstr ""
+
+msgid "The tool failed."
+msgstr ""
+
+msgid "Information"
+msgstr ""
+
+msgid "No information here."
+msgstr ""
+
+msgid "References"
+msgstr ""
+
+msgid "No references found."
+msgstr ""
+
+msgid "Nothing to rename."
+msgstr ""
+
+msgid "The rename could not be applied."
+msgstr ""
+
+msgid "Rename in %u files?"
+msgstr ""
+
+msgid "Rename symbol"
+msgstr ""
+
+msgid "Rename symbol..."
+msgstr ""
+
+msgid "Show information"
+msgstr ""
+
+msgid "Find references"
+msgstr ""

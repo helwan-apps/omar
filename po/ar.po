@@ -724,3 +724,117 @@ msgstr "التوزيعة"
 
 msgid "Helwan Linux website"
 msgstr "موقع Helwan Linux"
+
+msgid "Go to Symbol"
+msgstr "الانتقال إلى رمز"
+
+msgid "Save the file first."
+msgstr "احفظ الملف أولًا."
+
+msgid "Mark Git Changes"
+msgstr "تعليم تغييرات Git"
+
+msgid "Print / PDF..."
+msgstr "طباعة / PDF..."
+
+msgid "Tools"
+msgstr "أدوات"
+
+msgid "Run File"
+msgstr "تشغيل الملف"
+
+msgid "Show Git Diff"
+msgstr "عرض فروق Git"
+
+msgid "Split View"
+msgstr "تقسيم العرض"
+
+msgid "Git Changes"
+msgstr "تغييرات Git"
+
+msgid "Run does not know this kind of file."
+msgstr "أمر التشغيل لا يعرف هذا النوع من الملفات."
+
+msgid "Command Palette"
+msgstr "لوحة الأوامر"
+
+msgid "Spell Checking"
+msgstr "التدقيق الإملائي"
+
+msgid "No saved changes, or the file is not tracked by Git."
+msgstr "لا توجد تغييرات محفوظة، أو الملف غير متتبَّع في Git."
+
+msgid "OK"
+msgstr "موافق"
+
+msgid "This name cannot be used."
+msgstr "لا يمكن استخدام هذا الاسم."
+
+msgid "New folder"
+msgstr "مجلد جديد"
+
+msgid "Rename"
+msgstr "إعادة تسمية"
+
+msgid "Move to the trash?"
+msgstr "نقل إلى المهملات؟"
+
+msgid "Move to Trash"
+msgstr "نقل إلى المهملات"
+
+msgid "The operation failed."
+msgstr "فشلت العملية."
+
+msgid "Replace in files"
+msgstr "استبدال في الملفات"
+
+msgid "Replace in files..."
+msgstr "استبدال في الملفات..."
+
+msgid "Change %u files? This cannot be undone for closed files."
+msgstr "تغيير %u من الملفات؟ لا يمكن التراجع في الملفات المغلقة."
+
+msgid "Nothing found."
+msgstr "لم يُعثر على شيء."
+
+msgid "Debug"
+msgstr "تنقيح"
+
+msgid "Debugging works with C, C++ and Python files."
+msgstr "التنقيح يعمل مع ملفات C و C++ و Python."
+
+msgid "The tool failed."
+msgstr "فشلت الأداة."
+
+msgid "Information"
+msgstr "معلومات"
+
+msgid "No information here."
+msgstr "لا توجد معلومات هنا."
+
+msgid "References"
+msgstr "المراجع"
+
+msgid "No references found."
+msgstr "لم يُعثر على مراجع."
+
+msgid "Nothing to rename."
+msgstr "لا شيء لإعادة تسميته."
+
+msgid "The rename could not be applied."
+msgstr "تعذر تطبيق إعادة التسمية."
+
+msgid "Rename in %u files?"
+msgstr "إعادة التسمية في %u من الملفات؟"
+
+msgid "Rename symbol"
+msgstr "إعادة تسمية الرمز"
+
+msgid "Rename symbol..."
+msgstr "إعادة تسمية الرمز..."
+
+msgid "Show information"
+msgstr "عرض المعلومات"
+
+msgid "Find references"
+msgstr "البحث عن المراجع"

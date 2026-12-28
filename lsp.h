@@ -12,4 +12,6 @@ void     omar_lsp_sync(OmarLsp *l, const char *uri, const char *language, const 
 void     omar_lsp_request(OmarLsp *l, const char *method, const char *params, OmarLspReply cb, gpointer user);
 void     omar_lsp_close(const char *uri);
 void     omar_lsp_shutdown(void);
+typedef void (*OmarLspDiag)(const char *uri, const Oj *list);
+void     omar_lsp_on_diagnostics(OmarLspDiag cb);
 #endif

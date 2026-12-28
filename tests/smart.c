@@ -1,3 +1,4 @@
+#include <stdio.h>
 #include "../smart.h"
 #include "../lsp.h"
 #include <glib/gstdio.h>
@@ -29,8 +30,25 @@ static char *wait_for(OmarLsp *l)
     return out ? out : g_strdup("timeout");
 }
 
+static void extra_checks(void)
+{
+    OmarEdit e[] = { { 0, 0, 0, 3, "new" }, { 1, 2, 1, 5, "new" } };
+    char *r = omar_apply_edits("old\na old\n", e, 2);
+    g_assert_cmpstr(r, ==, "new\na new\n");
+    g_free(r);
+    char *d = g_dir_make_tmp("ec-XXXXXX", NULL), *c = g_build_filename(d, ".editorconfig", NULL), *f = g_build_filename(d, "a.py", NULL);
+    g_file_set_contents(c, "root = true\n[*]\ninsert_final_newline = false\n[*.{py,c}]\nindent_style = space\nindent_size = 2\n", -1, NULL);
+    OmarEditorConfig ec;
+    omar_editorconfig(f, &ec);
+    g_assert_true(ec.spaces == 1 && ec.width == 2 && ec.final_newline == 0 && ec.trim == -1);
+    remove(c); remove(d);
+    g_free(c); g_free(f); g_free(d);
+    g_print("editorconfig and text edit checks passed\n");
+}
+
 int main(void)
 {
+    extra_checks();
     const char *j = "{\"a\":[1,true,null,\"x\\n\\u0639\\ud83d\\ude00\"],\"b\":{}}";
     Oj *o = oj_parse(j, strlen(j));
     OK(o && oj_len(oj_get(o, "a")) == 4);

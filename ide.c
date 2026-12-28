@@ -2,6 +2,7 @@
 #include "lsp.h"
 #include <glib/gi18n.h>
 #include <string.h>
+#include <stdlib.h>
 #include <glib/gstdio.h>
 
 static GtkWindow *win;
@@ -416,23 +417,6 @@ static void forget(gpointer data)   /* a tab was closed */
     g_object_unref(file);
 }
 
-void omar_ide_attach(GtkSourceView *view, GtkSourceFile *file)
-{
-    static GObject *smart;
-    if (!smart) smart = g_object_new(omar_smart_get_type(), NULL);
-    GtkTextBuffer *b = gtk_text_view_get_buffer(GTK_TEXT_VIEW(view));
-    g_object_set_data_full(G_OBJECT(b), "omar-file", g_object_ref(file), forget);
-    gtk_source_completion_add_provider(gtk_source_view_get_completion(view), GTK_SOURCE_COMPLETION_PROVIDER(smart), NULL);
-    g_signal_connect(b, "notify::cursor-position", G_CALLBACK(on_cursor), NULL);
-
-    GtkSourceGutterRenderer *r = gtk_source_gutter_renderer_text_new();
-    gtk_source_gutter_renderer_set_size(r, 14);
-    g_signal_connect(r, "query-data", G_CALLBACK(on_marker), NULL);
-    g_signal_connect(r, "query-activatable", G_CALLBACK(on_can_click), NULL);
-    g_signal_connect(r, "activate", G_CALLBACK(on_click), NULL);
-    gtk_source_gutter_insert(gtk_source_view_get_gutter(view, GTK_TEXT_WINDOW_LEFT), r, 0);
-}
-
 /* ---------------------------------------------------------------- the project's run command ---- */
 static void act_run_command(void)
 {
@@ -462,6 +446,278 @@ static void act_run_command(void)
     g_free(now); g_free(root); g_free(dir); g_free(path);
 }
 
+/* ---------------------------------------------------------------- errors under the line ---- */
+static GList *buffers;
+
+static void iter_at(GtkTextBuffer *b, const Oj *pos, GtkTextIter *it)
+{
+    int line = (int)oj_num(oj_get(pos, "line"), 0);
+    gtk_text_buffer_get_iter_at_line(b, it, MIN(line, gtk_text_buffer_get_line_count(b) - 1));
+    GtkTextIter end = *it;
+    if (!gtk_text_iter_ends_line(&end)) gtk_text_iter_forward_to_line_end(&end);
+    char *t = gtk_text_iter_get_text(it, &end);
+    gtk_text_iter_forward_chars(it, omar_utf16_to_chars(t, (int)oj_num(oj_get(pos, "character"), 0)));
+    g_free(t);
+}
+
+static char *uri_of(GtkTextBuffer *b)
+{
+    GtkSourceFile *file = g_object_get_data(G_OBJECT(b), "omar-file");
+    GFile *f = file ? gtk_source_file_get_location(file) : NULL;
+    return f ? g_file_get_uri(f) : NULL;
+}
+
+static GtkTextBuffer *buffer_for(const char *uri)
+{
+    char *want = g_filename_from_uri(uri, NULL, NULL);
+    GtkTextBuffer *hit = NULL;
+    for (GList *i = buffers; i && !hit && want; i = i->next) {
+        char *u = uri_of(i->data), *p = u ? g_filename_from_uri(u, NULL, NULL) : NULL;
+        if (!g_strcmp0(p, want)) hit = i->data;
+        g_free(p); g_free(u);
+    }
+    g_free(want);
+    return hit;
+}
+
+static void on_diagnostics(const char *uri, const Oj *list)
+{
+    GtkTextBuffer *b = buffer_for(uri);
+    if (!b) return;
+    GtkTextTagTable *table = gtk_text_buffer_get_tag_table(b);
+    GtkTextTag *tag = gtk_text_tag_table_lookup(table, "omar-diag");
+    if (!tag) tag = gtk_text_buffer_create_tag(b, "omar-diag", "underline", PANGO_UNDERLINE_ERROR, NULL);
+    GtkTextIter s, e;
+    gtk_text_buffer_get_bounds(b, &s, &e);
+    gtk_text_buffer_remove_tag(b, tag, &s, &e);
+    GPtrArray *notes = g_ptr_array_new_with_free_func(g_free);
+    for (guint i = 0; i < oj_len(list); i++) {
+        const Oj *d = oj_at(list, i), *r = oj_get(d, "range");
+        iter_at(b, oj_get(r, "start"), &s);
+        iter_at(b, oj_get(r, "end"), &e);
+        if (gtk_text_iter_equal(&s, &e) && !gtk_text_iter_forward_char(&e)) gtk_text_iter_backward_char(&s);
+        gtk_text_buffer_apply_tag(b, tag, &s, &e);
+        const char *m = oj_str(oj_get(d, "message"));
+        g_ptr_array_add(notes, g_strdup_printf("%d\n%s", gtk_text_iter_get_line(&s), m ? m : ""));
+    }
+    g_object_set_data_full(G_OBJECT(b), "omar-notes", notes, (GDestroyNotify)g_ptr_array_unref);
+}
+
+static gboolean on_tooltip(GtkWidget *v, int x, int y, gboolean keyboard, GtkTooltip *tip, gpointer u)
+{
+    GtkTextBuffer *b = gtk_text_view_get_buffer(GTK_TEXT_VIEW(v));
+    GPtrArray *notes = g_object_get_data(G_OBJECT(b), "omar-notes");
+    if (!notes || keyboard) return FALSE;
+    int bx, by;
+    gtk_text_view_window_to_buffer_coords(GTK_TEXT_VIEW(v), GTK_TEXT_WINDOW_WIDGET, x, y, &bx, &by);
+    GtkTextIter it;
+    gtk_text_view_get_line_at_y(GTK_TEXT_VIEW(v), &it, by, NULL);
+    for (guint i = 0; i < notes->len; i++) {
+        const char *n = g_ptr_array_index(notes, i);
+        if (atoi(n) == gtk_text_iter_get_line(&it)) { gtk_tooltip_set_text(tip, strchr(n, '\n') + 1); return TRUE; }
+    }
+    return FALSE;
+}
+
+static gboolean sync_now(gpointer user)
+{
+    GtkTextBuffer *b = user;
+    g_object_steal_data(G_OBJECT(b), "omar-timer");
+    char *uri = NULL;
+    if (gtk_text_buffer_get_char_count(b) < 1000000) server_for(b, g_object_get_data(G_OBJECT(b), "omar-file"), &uri, NULL);
+    g_free(uri);
+    return G_SOURCE_REMOVE;
+}
+
+static void stop_timer(gpointer id) { g_source_remove(GPOINTER_TO_UINT(id)); }
+static void on_edit(GtkTextBuffer *b, gpointer u)   /* send the text after a short pause */
+{
+    g_object_set_data_full(G_OBJECT(b), "omar-timer", GUINT_TO_POINTER(g_timeout_add(700, sync_now, b)), stop_timer);
+}
+static void buffer_gone(gpointer u, GObject *where) { buffers = g_list_remove(buffers, where); }
+
+/* ---------------------------------------------------------------- hover, references, rename ---- */
+static OmarLsp *at_cursor(char **params, char **uri)
+{
+    GtkSourceView *v = cur_view();
+    if (!v) return NULL;
+    GtkTextBuffer *b = gtk_text_view_get_buffer(GTK_TEXT_VIEW(v));
+    char *why = NULL;
+    OmarLsp *l = server_for(b, file_of(v), uri, &why);
+    if (!l) { say(why); g_free(why); return NULL; }
+    GtkTextIter at;
+    gtk_text_buffer_get_iter_at_mark(b, &at, gtk_text_buffer_get_insert(b));
+    *params = position_params(*uri, &at);
+    return l;
+}
+
+static void show_text(const char *title, const char *text)
+{
+    GtkWidget *d = gtk_dialog_new_with_buttons(title, win, GTK_DIALOG_DESTROY_WITH_PARENT, _("Close"), GTK_RESPONSE_CLOSE, NULL);
+    GtkWidget *sw = gtk_scrolled_window_new(NULL, NULL), *tv = gtk_text_view_new();
+    gtk_window_set_default_size(GTK_WINDOW(d), 560, 300);
+    gtk_text_view_set_editable(GTK_TEXT_VIEW(tv), FALSE);
+    gtk_text_view_set_wrap_mode(GTK_TEXT_VIEW(tv), GTK_WRAP_WORD_CHAR);
+    gtk_text_buffer_set_text(gtk_text_view_get_buffer(GTK_TEXT_VIEW(tv)), text, -1);
+    gtk_container_add(GTK_CONTAINER(sw), tv);
+    gtk_box_pack_start(GTK_BOX(gtk_dialog_get_content_area(GTK_DIALOG(d))), sw, TRUE, TRUE, 0);
+    g_signal_connect(d, "response", G_CALLBACK(gtk_widget_destroy), NULL);
+    gtk_widget_show_all(d);
+}
+
+static void on_hover(const Oj *r, gpointer u)
+{
+    const Oj *c = oj_get(r, "contents");
+    if (c && c->type == OJ_ARRAY) c = oj_at(c, 0);
+    const char *t = c && c->type == OJ_STRING ? oj_str(c) : oj_str(oj_get(c, "value"));
+    if (t && *t) show_text(_("Information"), t); else say(_("No information here."));
+}
+
+static void on_references(const Oj *r, gpointer u)
+{
+    GString *s = g_string_new(NULL);
+    for (guint i = 0; i < oj_len(r); i++) {
+        const Oj *x = oj_at(r, i);
+        const char *uri = oj_str(oj_get(x, "uri"));
+        char *p = uri ? g_filename_from_uri(uri, NULL, NULL) : NULL;
+        if (p) g_string_append_printf(s, "%s:%d\n", p, (int)oj_num(oj_get(oj_get(oj_get(x, "range"), "start"), "line"), 0) + 1);
+        g_free(p);
+    }
+    if (s->len) show_text(_("References"), s->str); else say(_("No references found."));
+    g_string_free(s, TRUE);
+}
+
+/* one file of a rename: in the open tab, or on disk when it is closed; dry only checks */
+static gboolean edit_file(const char *uri, const Oj *list, gboolean dry)
+{
+    guint n = oj_len(list);
+    OmarEdit *e = g_new0(OmarEdit, n);
+    for (guint i = 0; i < n; i++) {
+        const Oj *x = oj_at(list, i), *r = oj_get(x, "range"), *a = oj_get(r, "start"), *z = oj_get(r, "end");
+        e[i] = (OmarEdit){ oj_num(oj_get(a, "line"), 0), oj_num(oj_get(a, "character"), 0),
+                           oj_num(oj_get(z, "line"), 0), oj_num(oj_get(z, "character"), 0), oj_str(oj_get(x, "newText")) };
+        if (!e[i].text) e[i].text = "";
+    }
+    GtkTextBuffer *b = buffer_for(uri);
+    char *path = g_filename_from_uri(uri, NULL, NULL), *text = NULL, *out = NULL;
+    gsize len = 0;
+    if (b) {
+        GtkTextIter s, t;
+        gtk_text_buffer_get_bounds(b, &s, &t);
+        text = gtk_text_buffer_get_text(b, &s, &t, TRUE);
+    } else if (path && g_file_get_contents(path, &text, &len, NULL) && !g_utf8_validate(text, len, NULL)) g_clear_pointer(&text, g_free);
+    if (text) out = omar_apply_edits(text, e, n);   /* also sorts e, last edit first */
+    gboolean ok = out != NULL;
+    if (ok && !dry && b) {
+        gtk_text_buffer_begin_user_action(b);
+        for (guint i = 0; i < n; i++) {
+            GtkTextIter s, t;
+            gtk_text_buffer_get_iter_at_line(b, &s, e[i].l1);
+            GtkTextIter eol = s;
+            if (!gtk_text_iter_ends_line(&eol)) gtk_text_iter_forward_to_line_end(&eol);
+            char *line = gtk_text_iter_get_text(&s, &eol);
+            gtk_text_iter_forward_chars(&s, omar_utf16_to_chars(line, e[i].c1));
+            g_free(line);
+            gtk_text_buffer_get_iter_at_line(b, &t, e[i].l2);
+            eol = t;
+            if (!gtk_text_iter_ends_line(&eol)) gtk_text_iter_forward_to_line_end(&eol);
+            line = gtk_text_iter_get_text(&t, &eol);
+            gtk_text_iter_forward_chars(&t, omar_utf16_to_chars(line, e[i].c2));
+            g_free(line);
+            gtk_text_buffer_delete(b, &s, &t);
+            gtk_text_buffer_insert(b, &s, e[i].text, -1);
+        }
+        gtk_text_buffer_end_user_action(b);
+    } else if (ok && !dry) {
+        GFile *f = g_file_new_for_path(path);
+        ok = g_file_replace_contents(f, out, strlen(out), NULL, FALSE, G_FILE_CREATE_NONE, NULL, NULL, NULL);
+        g_object_unref(f);
+    }
+    g_free(out); g_free(text); g_free(path); g_free(e);
+    return ok;
+}
+
+static void on_rename(const Oj *r, gpointer u)
+{
+    const Oj *map = oj_get(r, "changes"), *docs = oj_get(r, "documentChanges");
+    const Oj *all = docs ? docs : map;
+    guint n = all && all->kids ? all->kids->len : 0;
+    if (!n) { say(_("Nothing to rename.")); return; }
+    for (int dry = 1; dry >= 0; dry--) {
+        for (guint i = 0; i < n; i++) {
+            const Oj *x = g_ptr_array_index(all->kids, i);
+            const char *uri = docs ? oj_str(oj_get(oj_get(x, "textDocument"), "uri")) : x->key;
+            if (!uri || !edit_file(uri, docs ? oj_get(x, "edits") : x, dry)) { say(_("The rename could not be applied.")); return; }
+        }
+        if (dry) {
+            GtkWidget *d = gtk_message_dialog_new(win, GTK_DIALOG_MODAL, GTK_MESSAGE_QUESTION, GTK_BUTTONS_OK_CANCEL, _("Rename in %u files?"), n);
+            int answer = gtk_dialog_run(GTK_DIALOG(d));
+            gtk_widget_destroy(d);
+            if (answer != GTK_RESPONSE_OK) return;
+        }
+    }
+}
+
+static void act_hover(void)
+{
+    char *p, *uri = NULL;
+    OmarLsp *l = at_cursor(&p, &uri);
+    if (!l) return;
+    omar_lsp_request(l, "textDocument/hover", p, on_hover, NULL);
+    g_free(p); g_free(uri);
+}
+
+static void act_references(void)
+{
+    char *p, *uri = NULL;
+    OmarLsp *l = at_cursor(&p, &uri);
+    if (!l) return;
+    char *q = g_strdup_printf("%.*s,\"context\":{\"includeDeclaration\":true}}", (int)strlen(p) - 1, p);
+    omar_lsp_request(l, "textDocument/references", q, on_references, NULL);
+    g_free(q); g_free(p); g_free(uri);
+}
+
+static void act_rename(void)
+{
+    GtkWidget *d = gtk_dialog_new_with_buttons(_("Rename symbol"), win, GTK_DIALOG_MODAL, _("Cancel"), GTK_RESPONSE_CANCEL, _("Rename"), GTK_RESPONSE_ACCEPT, NULL);
+    GtkWidget *en = gtk_entry_new();
+    gtk_entry_set_activates_default(GTK_ENTRY(en), TRUE);
+    gtk_dialog_set_default_response(GTK_DIALOG(d), GTK_RESPONSE_ACCEPT);
+    gtk_box_pack_start(GTK_BOX(gtk_dialog_get_content_area(GTK_DIALOG(d))), en, FALSE, FALSE, 8);
+    gtk_widget_show_all(d);
+    char *p, *uri = NULL;
+    OmarLsp *l;
+    if (gtk_dialog_run(GTK_DIALOG(d)) == GTK_RESPONSE_ACCEPT && *gtk_entry_get_text(GTK_ENTRY(en)) && (l = at_cursor(&p, &uri))) {
+        char *name = oj_quote(gtk_entry_get_text(GTK_ENTRY(en))), *q = g_strdup_printf("%.*s,\"newName\":%s}", (int)strlen(p) - 1, p, name);
+        omar_lsp_request(l, "textDocument/rename", q, on_rename, NULL);
+        g_free(q); g_free(name); g_free(p); g_free(uri);
+    }
+    gtk_widget_destroy(d);
+}
+
+void omar_ide_attach(GtkSourceView *view, GtkSourceFile *file)
+{
+    static GObject *smart;
+    if (!smart) smart = g_object_new(omar_smart_get_type(), NULL);
+    GtkTextBuffer *b = gtk_text_view_get_buffer(GTK_TEXT_VIEW(view));
+    g_object_set_data_full(G_OBJECT(b), "omar-file", g_object_ref(file), forget);
+    gtk_source_completion_add_provider(gtk_source_view_get_completion(view), GTK_SOURCE_COMPLETION_PROVIDER(smart), NULL);
+    g_signal_connect(b, "notify::cursor-position", G_CALLBACK(on_cursor), NULL);
+    buffers = g_list_prepend(buffers, b);
+    g_object_weak_ref(G_OBJECT(b), buffer_gone, NULL);
+    g_signal_connect(b, "changed", G_CALLBACK(on_edit), NULL);
+    gtk_widget_set_has_tooltip(GTK_WIDGET(view), TRUE);
+    g_signal_connect(view, "query-tooltip", G_CALLBACK(on_tooltip), NULL);
+    omar_lsp_on_diagnostics(on_diagnostics);
+
+    GtkSourceGutterRenderer *r = gtk_source_gutter_renderer_text_new();
+    gtk_source_gutter_renderer_set_size(r, 14);
+    g_signal_connect(r, "query-data", G_CALLBACK(on_marker), NULL);
+    g_signal_connect(r, "query-activatable", G_CALLBACK(on_can_click), NULL);
+    g_signal_connect(r, "activate", G_CALLBACK(on_click), NULL);
+    gtk_source_gutter_insert(gtk_source_view_get_gutter(view, GTK_TEXT_WINDOW_LEFT), r, 0);
+}
+
 static void add(GtkWidget *menu, GtkAccelGroup *acc, const char *label, guint key, GdkModifierType mod, GCallback cb)
 {
     GtkWidget *it = gtk_menu_item_new_with_label(label);
@@ -477,6 +733,9 @@ void omar_ide_menu(GtkWidget *bar, GtkWindow *w, GtkAccelGroup *acc, OmarViewFn 
     gtk_menu_item_set_submenu(GTK_MENU_ITEM(top), m);
     gtk_menu_shell_append(GTK_MENU_SHELL(bar), top);
     add(m, acc, _("Go to definition"), GDK_KEY_F12, 0, G_CALLBACK(act_definition));
+    add(m, acc, _("Show information"), GDK_KEY_i, GDK_CONTROL_MASK, G_CALLBACK(act_hover));
+    add(m, acc, _("Find references"), GDK_KEY_F12, GDK_SHIFT_MASK, G_CALLBACK(act_references));
+    add(m, acc, _("Rename symbol..."), GDK_KEY_F2, 0, G_CALLBACK(act_rename));
     add(m, acc, _("Go back"), GDK_KEY_Left, GDK_MOD1_MASK, G_CALLBACK(act_back));
     add(m, acc, _("Fold or unfold block"), GDK_KEY_braceleft, GDK_CONTROL_MASK | GDK_SHIFT_MASK, G_CALLBACK(act_fold));
     add(m, acc, _("Fold all"), GDK_KEY_bracketleft, GDK_CONTROL_MASK | GDK_MOD1_MASK, G_CALLBACK(act_fold_all));

@@ -211,6 +211,65 @@ static void run(gboolean project)
 static void act_run(void)      { run(TRUE); }
 static void act_run_file(void) { run(FALSE); }
 
+static void act_debug(void)
+{
+    if (save_current && !save_current()) return;
+    char *path = cur_path();
+    if (!path) { message(_("Save the file first.")); return; }
+    char *q = g_shell_quote(path), *dir = g_path_get_dirname(path), *cmd = NULL;
+    if (g_str_has_suffix(path, ".py")) cmd = g_strdup_printf("python3 -m pdb %s", q);
+    else if (g_str_has_suffix(path, ".c") || g_str_has_suffix(path, ".cpp")) {
+        char *out = g_strdup_printf("%s/omar-debug-%d", g_get_tmp_dir(), (int)getpid()), *o = g_shell_quote(out);
+        cmd = g_strdup_printf("%s -g -O0 %s -o %s && gdb %s", g_str_has_suffix(path, ".c") ? "cc" : "c++", q, o, o);
+        g_free(o); g_free(out);
+    }
+    if (cmd) run_in_terminal(dir, cmd);
+    else message(_("Debugging works with C, C++ and Python files."));
+    g_free(cmd); g_free(q); g_free(dir); g_free(path);
+}
+
+/* plugins: an executable in ~/.config/omar/tools gets the selection (or the file) on stdin, its output replaces it */
+static void run_plugin(GtkMenuItem *item, gpointer u)
+{
+    GtkSourceView *v = cur_view();
+    if (!v) return;
+    GtkTextBuffer *b = gtk_text_view_get_buffer(GTK_TEXT_VIEW(v));
+    GtkTextIter s, e;
+    if (!gtk_text_buffer_get_selection_bounds(b, &s, &e)) gtk_text_buffer_get_bounds(b, &s, &e);
+    char *in = gtk_text_buffer_get_text(b, &s, &e, TRUE), *out = NULL, *errs = NULL;
+    GError *err = NULL;
+    GSubprocessLauncher *l = g_subprocess_launcher_new(G_SUBPROCESS_FLAGS_STDIN_PIPE | G_SUBPROCESS_FLAGS_STDOUT_PIPE | G_SUBPROCESS_FLAGS_STDERR_PIPE);
+    GSubprocess *p = g_subprocess_launcher_spawn(l, &err, "timeout", "10", (const char *)u, NULL);
+    if (p && g_subprocess_communicate_utf8(p, in, NULL, &out, &errs, &err) && g_subprocess_get_successful(p) && out) {
+        if (strcmp(in, out)) {
+            gtk_text_buffer_begin_user_action(b);
+            gtk_text_buffer_delete(b, &s, &e);
+            gtk_text_buffer_insert(b, &s, out, -1);
+            gtk_text_buffer_end_user_action(b);
+        }
+    } else message(err ? err->message : errs && *errs ? errs : _("The tool failed."));
+    g_clear_error(&err);
+    g_clear_object(&p); g_object_unref(l);
+    g_free(in); g_free(out); g_free(errs);
+}
+
+static void plugin_menu(GtkWidget *menu)
+{
+    char *dir = g_build_filename(g_get_user_config_dir(), "omar", "tools", NULL);
+    GDir *d = g_dir_open(dir, 0, NULL);
+    const char *n;
+    while (d && (n = g_dir_read_name(d))) {
+        char *p = g_build_filename(dir, n, NULL);
+        if (g_file_test(p, G_FILE_TEST_IS_EXECUTABLE) && !g_file_test(p, G_FILE_TEST_IS_DIR)) {
+            GtkWidget *it = gtk_menu_item_new_with_label(n);
+            g_signal_connect_data(it, "activate", G_CALLBACK(run_plugin), p, (GClosureNotify)g_free, 0);
+            gtk_menu_shell_append(GTK_MENU_SHELL(menu), it);
+        } else g_free(p);
+    }
+    if (d) g_dir_close(d);
+    g_free(dir);
+}
+
 /* Ctrl+C and friends belong to the terminal while it has the focus, not to the menus. */
 static gboolean on_key(GtkWidget *w, GdkEventKey *e, gpointer u)
 {
@@ -505,5 +564,7 @@ void omar_features_menu(GtkWidget *bar, GtkWindow *w, GtkAccelGroup *acc, OmarVi
     add(m, acc, _("Show Git Diff"), 0, 0, G_CALLBACK(act_git_diff));
     add(m, acc, _("Spell Checking"), GDK_KEY_F7, 0, G_CALLBACK(act_spell));
     add(m, acc, _("Print / PDF..."), GDK_KEY_p, C | GDK_MOD1_MASK, G_CALLBACK(act_print));
+    add(m, acc, _("Debug"), GDK_KEY_F9, GDK_CONTROL_MASK, G_CALLBACK(act_debug));
+    plugin_menu(m);
     g_signal_connect(w, "key-press-event", G_CALLBACK(on_key), NULL);
 }

@@ -18,6 +18,8 @@ struct OmarLsp {             /* never freed: pending reads and writes may still 
 };
 
 static GHashTable *clients;
+static OmarLspDiag diag_cb;
+void omar_lsp_on_diagnostics(OmarLspDiag cb) { diag_cb = cb; }
 
 static void pump(OmarLsp *l);
 
@@ -100,7 +102,11 @@ static void incoming(OmarLsp *l, const Oj *msg)
 {
     Oj *id = oj_get(msg, "id");
     const char *method = oj_str(oj_get(msg, "method"));
-    if (method && id) {   /* the server asks us something: answer, or it may wait for ever */
+    if (method && !id && !strcmp(method, "textDocument/publishDiagnostics")) {
+        const Oj *p = oj_get(msg, "params");
+        const char *uri = oj_str(oj_get(p, "uri"));
+        if (uri && diag_cb) diag_cb(uri, oj_get(p, "diagnostics"));
+    } else if (method && id) {   /* the server asks us something: answer, or it may wait for ever */
         GString *r = g_string_new("null");
         if (!strcmp(method, "workspace/configuration")) {
             guint n = oj_len(oj_get(oj_get(msg, "params"), "items"));
@@ -169,7 +175,7 @@ OmarLsp *omar_lsp_get(const char *const *argv, const char *root)
     g_input_stream_read_bytes_async(l->out, 65536, G_PRIORITY_DEFAULT, NULL, got, l);
     char *uri = g_filename_to_uri(root, NULL, NULL), *q = oj_quote(uri ? uri : "");
     char *params = g_strdup_printf("{\"processId\":%d,\"rootUri\":%s,\"workspaceFolders\":[{\"uri\":%s,\"name\":\"project\"}],"
-        "\"capabilities\":{\"textDocument\":{\"completion\":{\"completionItem\":{\"snippetSupport\":false}},\"definition\":{}}}}",
+        "\"capabilities\":{\"textDocument\":{\"completion\":{\"completionItem\":{\"snippetSupport\":false}},\"definition\":{},\"references\":{},\"hover\":{},\"rename\":{},\"publishDiagnostics\":{}}}}",
         (int)getpid(), q, q);
     request(l, "initialize", params, initialized, l, TRUE);
     g_free(params); g_free(q); g_free(uri);
