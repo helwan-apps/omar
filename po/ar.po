@@ -838,3 +838,6 @@ msgstr "عرض المعلومات"
 
 msgid "Find references"
 msgstr "البحث عن المراجع"
+
+msgid "How do you run this kind of file?"
+msgstr "كيف تُشغّل هذا النوع من الملفات؟"

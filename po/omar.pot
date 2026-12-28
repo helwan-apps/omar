@@ -828,3 +828,6 @@ msgstr ""
 
 msgid "Find references"
 msgstr ""
+
+msgid "How do you run this kind of file?"
+msgstr ""

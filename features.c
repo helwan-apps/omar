@@ -185,6 +185,40 @@ static void run_in_terminal(const char *dir, const char *cmd)
     gtk_widget_grab_focus(term);
 }
 
+/* a language Omar does not know: ask for its command once, keep it by extension in ~/.config/omar/run.ini */
+static char *user_command(const char *path)
+{
+    const char *slash = strrchr(path, '/'), *ext = strrchr(slash ? slash : path, '.');
+    if (!ext || !ext[1]) return NULL;
+    char *dir = g_build_filename(g_get_user_config_dir(), "omar", NULL), *ini = g_build_filename(dir, "run.ini", NULL);
+    GKeyFile *k = g_key_file_new();
+    g_key_file_load_from_file(k, ini, G_KEY_FILE_KEEP_COMMENTS, NULL);
+    char *cmd = g_key_file_get_string(k, "run", ext + 1, NULL);
+    if (!cmd) {
+        GtkWidget *d = gtk_dialog_new_with_buttons(_("How do you run this kind of file?"), win, GTK_DIALOG_MODAL,
+                                                   _("Cancel"), GTK_RESPONSE_CANCEL, _("Save"), GTK_RESPONSE_ACCEPT, NULL);
+        GtkWidget *label = gtk_label_new(ext), *en = gtk_entry_new();
+        gtk_entry_set_placeholder_text(GTK_ENTRY(en), "xyz {f}");
+        gtk_entry_set_activates_default(GTK_ENTRY(en), TRUE);
+        gtk_dialog_set_default_response(GTK_DIALOG(d), GTK_RESPONSE_ACCEPT);
+        GtkBox *box = GTK_BOX(gtk_dialog_get_content_area(GTK_DIALOG(d)));
+        gtk_box_pack_start(box, label, FALSE, FALSE, 6);
+        gtk_box_pack_start(box, en, FALSE, FALSE, 6);
+        gtk_widget_show_all(d);
+        if (gtk_dialog_run(GTK_DIALOG(d)) == GTK_RESPONSE_ACCEPT && *gtk_entry_get_text(GTK_ENTRY(en))) {
+            const char *t = gtk_entry_get_text(GTK_ENTRY(en));
+            cmd = strstr(t, "{f}") ? g_strdup(t) : g_strdup_printf("%s {f}", t);
+            g_key_file_set_string(k, "run", ext + 1, cmd);
+            g_mkdir_with_parents(dir, 0700);
+            g_key_file_save_to_file(k, ini, NULL);
+        }
+        gtk_widget_destroy(d);
+    }
+    g_key_file_free(k);
+    g_free(ini); g_free(dir);
+    return cmd;
+}
+
 static void run(gboolean project)
 {
     if (save_current && !save_current()) return;   /* run what is on the screen; FALSE: not saved */
@@ -203,6 +237,11 @@ static void run(gboolean project)
             cmd = replace(step, "{f}", q);
             g_free(step); g_free(qp); g_free(prog);
         }
+    if (!cmd) {
+        char *own = user_command(path);
+        if (own) cmd = replace(own, "{f}", q);
+        g_free(own);
+    }
     if (cmd) run_in_terminal(dir, cmd);
     else message(_("Run does not know this kind of file."));
     g_free(cmd); g_free(dir); g_free(q); g_free(path);
